@@ -1,0 +1,229 @@
+/* Galaxia 3D: misma disposición de ocho tarjetas, aros y figuras de la base original. */
+(() => {
+  'use strict';
+  const canvas = document.getElementById('universe');
+  const $ = id => document.getElementById(id), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'low-power' }); }
+  catch (error) { console.error('No se pudo crear la galaxia:', error); $('scene-error').hidden = false; return; }
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x090411);
+  const camera = new THREE.PerspectiveCamera(50, 1, .1, 1000);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.toneMapping = THREE.ReinhardToneMapping; renderer.toneMappingExposure = 1.2;
+  const mobile = window.innerWidth < 701, count = mobile ? 2800 : 6000;
+  const shapes = window.GalaxyShapes.create(count);
+  const positions = new Float32Array(shapes.positions[0]), colors = new Float32Array(shapes.colors[0]);
+  const fromPositions = new Float32Array(positions), fromColors = new Float32Array(colors);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3).setUsage(THREE.DynamicDrawUsage));
+  // Las formas cambian de tamaño: evita descartar la nube por su límite inicial.
+  const pointCanvas = document.createElement('canvas'); pointCanvas.width = pointCanvas.height = 32;
+  const pointContext = pointCanvas.getContext('2d');
+  const pointGlow = pointContext.createRadialGradient(16, 16, 0, 16, 16, 16);
+  pointGlow.addColorStop(0, '#ffffffff'); pointGlow.addColorStop(.5, '#ffffffee'); pointGlow.addColorStop(1, '#ffffff00');
+  pointContext.fillStyle = pointGlow; pointContext.fillRect(0, 0, 32, 32);
+  const pointTexture = new THREE.CanvasTexture(pointCanvas);
+  const figure = new THREE.Points(geometry, new THREE.PointsMaterial({ size: .12, map: pointTexture, alphaTest: .08, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthTest: true, depthWrite: true }));
+  figure.name = 'MorphFigure'; figure.frustumCulled = false; figure.position.y = .3; figure.rotation.y = 1.2; scene.add(figure);
+  const starCount = mobile ? 3500 : 10000, starP = new Float32Array(starCount * 3), starC = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    const radius = 30 + Math.sqrt(Math.random()) * 500, theta = Math.random() * Math.PI * 2, phi = Math.acos(2 * Math.random() - 1);
+    starP.set([radius * Math.sin(phi) * Math.cos(theta), radius * Math.cos(phi) * .4, radius * Math.sin(phi) * Math.sin(theta)], i * 3);
+    const violet = Math.random() < .8;
+    starC.set(violet ? [.48 + Math.random() * .3, .2 + Math.random() * .2, .75 + Math.random() * .25] : [.6 + Math.random() * .2, .08 + Math.random() * .1, .23 + Math.random() * .15], i * 3);
+  }
+  const starGeometry = new THREE.BufferGeometry(); starGeometry.setAttribute('position', new THREE.BufferAttribute(starP, 3)); starGeometry.setAttribute('color', new THREE.BufferAttribute(starC, 3));
+  const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ size: .4, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(stars);
+  const rings = new THREE.Group(); rings.position.y = .2;
+  [5, 5.5, 6].forEach((radius, index) => {
+    const points = [];
+    for (let i = 0; i <= 100; i++) { const a = i / 100 * Math.PI * 2; points.push(new THREE.Vector3(Math.cos(a) * radius, Math.sin(a * 3) * .3 + .2, Math.sin(a) * radius)); }
+    rings.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color: [0xa855f7, 0x8a244b, 0xc084fc][index], transparent: true, opacity: .4 + index * .05 })));
+  }); scene.add(rings);
+  const cardSpecs = [
+    ['historia', 'El comienzo', '✧', '#c4a0f4'], ['palabras', 'Cartas', '♡', '#b88af0'],
+    ['poemas', 'Poemas', '✦', '#d4b0ff'], ['motivos', 'Motivos', '♡', '#b76583'],
+    ['planes', 'Planes', '✧', '#aa7be8'], ['detalles', 'Detalles', '❀', '#a75074'],
+    ['fotos', 'Fotos', '▧', '#c29af3'], ['videos', 'Videos', '▷', '#b291ef']
+  ];
+  function cardTexture(spec) {
+    const c = document.createElement('canvas'); c.width = 384; c.height = 640;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#0b0617'; ctx.fillRect(0, 0, 384, 640);
+    const gradient = ctx.createRadialGradient(192, 300, 5, 192, 300, 410);
+    gradient.addColorStop(0, spec[3] + '66'); gradient.addColorStop(1, '#090315cc'); ctx.fillStyle = gradient; ctx.fillRect(0, 0, 384, 640);
+    ctx.strokeStyle = spec[3]; ctx.lineWidth = 2; ctx.strokeRect(12, 12, 360, 616); ctx.strokeStyle = spec[3] + '44'; ctx.strokeRect(22, 22, 340, 596);
+    ctx.textAlign = 'center'; ctx.fillStyle = spec[3]; ctx.font = '58px Georgia'; ctx.fillText(spec[2], 192, 215);
+    ctx.fillStyle = '#fff0fa'; ctx.font = '30px Georgia'; ctx.fillText(spec[1], 192, 290);
+    ctx.fillStyle = '#e0c9ed'; ctx.font = '16px Georgia'; ctx.fillText('Espacio disponible', 192, 337);
+    ctx.strokeStyle = spec[3] + '55'; ctx.beginPath(); ctx.moveTo(135, 380); ctx.lineTo(249, 380); ctx.stroke();
+    ctx.fillStyle = '#cfb4df'; ctx.font = '14px Georgia'; ctx.fillText('Toca para abrir', 192, 550);
+    return new THREE.CanvasTexture(c);
+  }
+  const CARD_RADIUS = 14, MIN_DISTANCE = CARD_RADIUS + 7;
+  const cards = new THREE.Group(); scene.add(cards);
+  cardSpecs.forEach((spec, i) => {
+    const angle = i / 8 * Math.PI * 2, baseY = Math.sin(angle * 3) * .8 + .8;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 5.2), new THREE.MeshBasicMaterial({ map: cardTexture(spec), transparent: true, opacity: .9, depthWrite: true, side: THREE.DoubleSide }));
+    mesh.position.set(Math.cos(angle) * CARD_RADIUS, baseY, Math.sin(angle) * CARD_RADIUS);
+    mesh.userData = { section: spec[0], baseY, phase: i * 1.2 }; cards.add(mesh);
+  });
+
+  const flowerRain = window.GalaxyRoses.create(THREE, mobile);
+  scene.add(flowerRain.group);
+  const SHAPE_INTERVAL = 5;
+  let width, height, frame = 0, last = 0, elapsed = 0, shapeTime = 0;
+  let paused = reduced, roses = !reduced, started = false, suspended = false, destroyed = false;
+  let orbit = .35, elevation = .12, zoom = 1, shapeIndex = 0, targetShape = 0, morph = -1, drag = null;
+  let focus = null, transition = null;
+  const pan = new THREE.Vector3(), savedPosition = new THREE.Vector3(), savedQuaternion = new THREE.Quaternion();
+  const ray = new THREE.Raycaster(), pointer = new THREE.Vector2(), lookAt = new THREE.Vector3(0, .3, 0);
+  function resize() {
+    width = window.innerWidth; height = window.innerHeight; camera.aspect = width / height; camera.updateProjectionMatrix(); renderer.setSize(width, height);
+    requestDraw();
+  }
+  function nextShape() {
+    fromPositions.set(positions); fromColors.set(colors); targetShape = (targetShape + 1) % 4;
+    // La suma de luces borra el negro: Snoopy necesita mezcla normal para sus rasgos.
+    figure.material.blending = targetShape === 3 || shapeIndex === 3 ? THREE.NormalBlending : THREE.AdditiveBlending;
+    if (paused || reduced) { positions.set(shapes.positions[targetShape]); colors.set(shapes.colors[targetShape]); shapeIndex = targetShape; morph = -1; geometry.attributes.position.needsUpdate = true; geometry.attributes.color.needsUpdate = true; }
+    else morph = 0;
+    $('figure-name').textContent = shapes.names[targetShape]; requestDraw();
+  }
+  function beginCameraTransition(destination, quaternion, complete, returning = false) {
+    const startAngle = Math.atan2(camera.position.z, camera.position.x), endAngle = Math.atan2(destination.z, destination.x);
+    transition = { elapsed: 0, duration: paused || reduced ? 0 : .95, start: camera.position.clone(), end: destination.clone(),
+      startAngle, angleDelta: Math.atan2(Math.sin(endAngle - startAngle), Math.cos(endAngle - startAngle)),
+      fromQuaternion: camera.quaternion.clone(), toQuaternion: quaternion.clone(), complete, returning };
+    last = 0; requestDraw();
+  }
+  function focusCard(section, complete) {
+    if (focus || transition) return false;
+    const card = cards.children.find(item => item.userData.section === section);
+    if (!card) return false;
+    savedPosition.copy(camera.position); savedQuaternion.copy(camera.quaternion);
+    const outward = new THREE.Vector3(card.position.x, 0, card.position.z).normalize();
+    const distance = Math.max(5.2 / (2 * Math.tan(camera.fov * Math.PI / 360) * .8), 2.3 / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * .8));
+    const destination = card.position.clone().addScaledVector(outward, distance);
+    const quaternion = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(destination, card.position, camera.up));
+    focus = { card, fromQuaternion: card.quaternion.clone(), toQuaternion: quaternion.clone() };
+    card.material.opacity = 1; card.material.transparent = false; card.material.needsUpdate = true;
+    beginCameraTransition(destination, quaternion, complete);
+    return true;
+  }
+  function clearFocus() {
+    if (!focus || transition) return;
+    beginCameraTransition(savedPosition, savedQuaternion, () => {
+      focus.card.material.opacity = .9; focus.card.material.transparent = true; focus.card.material.needsUpdate = true;
+      focus = null;
+    }, true);
+  }
+  function draw(delta) {
+    let afterRender = null;
+    elapsed += delta;
+    shapeTime += delta;
+    if (shapeTime + 1e-9 >= SHAPE_INTERVAL) {
+      shapeTime = Math.max(0, shapeTime - SHAPE_INTERVAL); nextShape();
+    }
+    if (morph >= 0) {
+      morph = Math.min(1, morph + delta / 2.2); const t = morph * morph * (3 - 2 * morph);
+      for (let i = 0; i < positions.length; i++) { positions[i] = fromPositions[i] + (shapes.positions[targetShape][i] - fromPositions[i]) * t; colors[i] = fromColors[i] + (shapes.colors[targetShape][i] - fromColors[i]) * t; }
+      geometry.attributes.position.needsUpdate = true; geometry.attributes.color.needsUpdate = true;
+      if (morph >= 1) {
+        shapeIndex = targetShape; morph = -1;
+        figure.material.blending = shapeIndex === 3 ? THREE.NormalBlending : THREE.AdditiveBlending;
+      }
+    }
+    figure.rotation.x = Math.sin(elapsed * 2.5) * .08; figure.rotation.y += delta * .24; figure.rotation.z = Math.sin(elapsed * 1.6) * .04;
+    stars.rotation.y += delta * .0039;
+    rings.children.forEach((ring, i) => { ring.rotation.y += delta * .048 * (1.5 + i * .05); ring.rotation.x = Math.sin(elapsed * .33 + i * .5) * .03; });
+    if (transition) {
+      transition.elapsed += delta;
+      const progress = transition.duration ? Math.min(1, transition.elapsed / transition.duration) : 1;
+      const t = progress * progress * (3 - 2 * progress);
+      // La trayectoria recorre un arco exterior: nunca corta por el centro o por las tarjetas.
+      const startRadius = Math.hypot(transition.start.x, transition.start.z), endRadius = Math.hypot(transition.end.x, transition.end.z);
+      const radius = Math.max(MIN_DISTANCE, startRadius + (endRadius - startRadius) * t);
+      const angle = transition.startAngle + transition.angleDelta * t;
+      camera.position.set(Math.cos(angle) * radius, transition.start.y + (transition.end.y - transition.start.y) * t, Math.sin(angle) * radius);
+      camera.quaternion.slerpQuaternions(transition.fromQuaternion, transition.toQuaternion, t);
+      if (!transition.returning) focus.card.quaternion.slerpQuaternions(focus.fromQuaternion, focus.toQuaternion, t);
+      if (progress >= 1) { afterRender = transition.complete; transition = null; }
+    } else if (!focus) {
+      if (!drag && !manualNavigation) orbit += delta * .018;
+      const radius = (width < 701 ? 42 : 30) / zoom;
+      camera.position.set(Math.cos(orbit) * radius * Math.cos(elevation), radius * Math.sin(elevation), Math.sin(orbit) * radius * Math.cos(elevation)).add(pan);
+      const horizontal = Math.hypot(camera.position.x, camera.position.z);
+      if (horizontal < MIN_DISTANCE) { const angle = horizontal > .001 ? Math.atan2(camera.position.z, camera.position.x) : orbit; camera.position.x = Math.cos(angle) * MIN_DISTANCE; camera.position.z = Math.sin(angle) * MIN_DISTANCE; }
+      camera.lookAt(lookAt.clone().add(pan));
+    }
+    // Frente legible desde cualquier punto de la órbita, sin reflejar los textos.
+    cards.children.forEach(card => {
+      if (focus?.card === card) return;
+      card.position.y = card.userData.baseY + Math.sin(elapsed * .12 + card.userData.phase) * .3; card.lookAt(camera.position);
+    });
+    flowerRain.group.visible = roses;
+    if (roses) flowerRain.update(delta, elapsed, camera, Boolean(focus));
+    renderer.render(scene, camera);
+    afterRender?.();
+  }
+
+  function tick(time) {
+    frame = 0; if (destroyed || document.hidden) return;
+    if ((paused && !transition) || !started || suspended) { draw(0); last = 0; return; }
+    if (!last || time - last >= 1000 / 30) { draw(last ? Math.min((time - last) / 1000, .08) : 0); last = time; }
+    if (!frame) frame = requestAnimationFrame(tick);
+  }
+  function requestDraw() { if (!frame && !document.hidden && !destroyed) frame = requestAnimationFrame(tick); }
+  let manualNavigation = false;
+  function rotate(amount = .3) { if (focus) return; manualNavigation = true; orbit += amount; requestDraw(); }
+  function tilt(amount) { if (focus) return; manualNavigation = true; elevation = Math.max(-1.35, Math.min(1.35, elevation + amount)); requestDraw(); }
+  function setZoom(amount) { if (focus) return; zoom = Math.max(.45, Math.min((width < 701 ? 42 : 30) / MIN_DISTANCE, zoom + amount)); $('zoom-label').textContent = zoom.toFixed(1) + '×'; requestDraw(); }
+  function startDrag(event) {
+    if (!started || suspended || focus || drag || ![0, 2].includes(event.button)) return;
+    drag = { x: event.clientX, lastX: event.clientX, y: event.clientY, lastY: event.clientY, moved: 0, pointer: event.pointerId, pan: event.button === 2 || event.shiftKey };
+    canvas.setPointerCapture(event.pointerId);
+  }
+  function moveDrag(event) {
+    if (!drag || drag.pointer !== event.pointerId) return;
+    drag.moved = Math.max(drag.moved, Math.hypot(event.clientX - drag.x, event.clientY - drag.y));
+    const dx = event.clientX - drag.lastX, dy = event.clientY - drag.lastY;
+    if (drag.moved > 6) manualNavigation = true;
+    if (drag.pan) {
+      const units = 2 * camera.position.distanceTo(lookAt.clone().add(pan)) * Math.tan(camera.fov * Math.PI / 360) / height;
+      pan.addScaledVector(new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion), -dx * units);
+      pan.addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), dy * units);
+    } else { orbit -= dx * .005; elevation = Math.max(-1.35, Math.min(1.35, elevation + dy * .005)); }
+    drag.lastX = event.clientX; drag.lastY = event.clientY; requestDraw();
+  }
+  function endDrag(event) {
+    if (!drag || drag.pointer !== event.pointerId) return;
+    const click = drag.moved < 7 && !drag.pan; drag = null;
+    if (click && event.type !== 'pointercancel') {
+      pointer.set(event.clientX / width * 2 - 1, -event.clientY / height * 2 + 1); ray.setFromCamera(pointer, camera);
+      const hit = ray.intersectObjects(cards.children)[0]; if (hit) api.onSelect?.(hit.object.userData.section);
+    }
+  }
+  function wheel(event) { if (!started || suspended) return; event.preventDefault(); setZoom(event.deltaY * -.001); }
+  function preventContextMenu(event) { event.preventDefault(); }
+  function visibility() { cancelAnimationFrame(frame); frame = 0; last = 0; requestDraw(); }
+  canvas.addEventListener('pointerdown', startDrag); canvas.addEventListener('pointermove', moveDrag); canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag); canvas.addEventListener('wheel', wheel, { passive: false });
+  canvas.addEventListener('contextmenu', preventContextMenu);
+  window.addEventListener('resize', resize); document.addEventListener('visibilitychange', visibility);
+  const api = window.Universe = {
+    get paused() { return paused; }, get roses() { return roses; }, get shape() { return shapeIndex; }, get targetShape() { return targetShape; },
+    start() { started = true; last = 0; requestDraw(); },
+    setPaused(value) { paused = Boolean(value); last = 0; requestDraw(); }, setRoses(value) { roses = Boolean(value); requestDraw(); },
+    setSuspended(value) { suspended = Boolean(value); last = 0; requestDraw(); }, rotate, tilt, setZoom, focusCard, clearFocus, onSelect: null,
+    destroy() {
+      destroyed = true; cancelAnimationFrame(frame); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', visibility);
+      canvas.removeEventListener('pointerdown', startDrag); canvas.removeEventListener('pointermove', moveDrag); canvas.removeEventListener('pointerup', endDrag); canvas.removeEventListener('pointercancel', endDrag); canvas.removeEventListener('wheel', wheel);
+      canvas.removeEventListener('contextmenu', preventContextMenu);
+      flowerRain.dispose(); scene.remove(flowerRain.group);
+      scene.traverse(object => { object.geometry?.dispose(); if (object.material) { object.material.map?.dispose(); object.material.dispose(); } }); renderer.dispose();
+    }
+  };
+  flowerRain.onReady = requestDraw;
+  resize();
+})();

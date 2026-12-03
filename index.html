@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090411">
+  <meta name="description" content="Galaxia interactiva de partículas, figuras y recuerdos.">
+  <title>Nuestro universo</title>
+  <link rel="icon" href="assets/rose.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+  <script defer src="assets/vendor/three.min.js"></script>
+  <script defer src="js/content.js"></script>
+  <script defer src="js/shapes.js"></script>
+  <script defer src="js/roses.js"></script>
+  <script defer src="js/scene.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <canvas id="universe" tabindex="0" aria-label="Galaxia 3D. Arrastra para girar; clic derecho o Mayús y arrastre para desplazar; rueda para acercar. Pulsa Tab para explorar las tarjetas."></canvas>
+  <main id="scene-area" aria-label="Galaxia interactiva de partículas">
+    <div id="start-overlay">
+      <span class="entry-star" aria-hidden="true">✦</span>
+      <h1 id="hero-title">Nuestro universo</h1>
+      <p id="hero-description">Un espacio para su historia</p>
+      <button class="primary-button" id="enter-button" type="button">Entrar al universo</button>
+      <span class="entry-note">Explora las tarjetas que rodean las figuras</span>
+    </div>
+    <header class="scene-header"><span id="brand-name">Nuestro universo</span><span id="figure-name" aria-live="polite">Corazón</span></header>
+    <div id="scene-error" role="alert" hidden>No se pudo iniciar la escena 3D. Prueba con un navegador compatible con WebGL.</div>
+    <div class="orbit-controls" aria-label="Girar y acercar la galaxia">
+      <button class="icon-button" id="orbit-left" type="button" aria-label="Girar a la izquierda">◀</button>
+      <button class="icon-button" id="orbit-right" type="button" aria-label="Girar a la derecha">▶</button>
+      <span class="control-divider"></span>
+      <button class="icon-button" id="zoom-in" type="button" aria-label="Acercar">+</button>
+      <span id="zoom-label">1.0×</span>
+      <button class="icon-button" id="zoom-out" type="button" aria-label="Alejar">−</button>
+    </div>
+    <div class="scene-actions">
+      <button class="text-button" id="music-toggle" type="button" hidden>Música</button>
+      <button class="icon-button" id="motion-toggle" type="button" aria-label="Pausar animaciones" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+    <p class="scene-hint">Arrastra para girar · Clic derecho para desplazar · Rueda para zoom</p>
+    <div class="card-shortcuts" aria-label="Tarjetas de la galaxia">
+      <button data-section="historia" type="button">El comienzo</button>
+      <button data-section="palabras" type="button">Cartas</button>
+      <button data-section="poemas" type="button">Poemas</button>
+      <button data-section="motivos" type="button">Motivos</button>
+      <button data-section="planes" type="button">Planes</button>
+      <button data-section="detalles" type="button">Detalles</button>
+      <button data-section="fotos" type="button">Fotos</button>
+      <button data-section="videos" type="button">Videos</button>
+    </div>
+  </main>
+  <dialog id="content-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-shell">
+      <header class="dialog-header"><div><p class="eyebrow" id="dialog-kicker">Nuestro universo</p><h2 id="dialog-title"></h2></div><button class="icon-button close-button" id="dialog-close" type="button" aria-label="Cerrar sección">×</button></header>
+      <div class="dialog-body" id="dialog-body"></div>
+      <div class="gallery-controls" id="gallery-controls" hidden><button class="secondary-button" id="gallery-prev" type="button">Anterior</button><span id="gallery-count" aria-live="polite"></span><button class="secondary-button" id="gallery-next" type="button">Siguiente</button></div>
+    </div>
+  </dialog>
+  <audio id="music" preload="none" loop></audio>
+  <div class="sr-only" id="status" role="status" aria-live="polite"></div>
+  <noscript><p class="noscript">Activa JavaScript para explorar la galaxia.</p></noscript>
+</body>
+</html>

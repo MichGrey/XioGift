@@ -1,0 +1,93 @@
+# Nuestro universo
+
+Base estática personalizable que conserva la experiencia de la página original: galaxia 3D a pantalla completa, ocho tarjetas distribuidas en un círculo, tres aros de neón y figura central de partículas que pasa por corazón, lirio, fresa y Snoopy. Las tarjetas están a 14 unidades del centro para dejar espacio alrededor de las figuras. Incluye lluvia de rosas. Usa Three.js r128, la misma versión de la base original, guardada localmente. El contenido personal está vacío.
+
+## Abrir la página
+
+Abre `index.html` directamente en tu navegador. Para trabajar con un servidor local, con Node.js 18 o superior:
+
+```sh
+npm start
+```
+
+Abre http://127.0.0.1:3000. Detén el servidor con Ctrl+C. Puedes cambiar el puerto con la variable `PORT`.
+
+## Organización
+
+```text
+index.html            Estructura y elementos accesibles
+css/styles.css        Estilo visual y adaptación móvil
+js/content.js         Todo el contenido personalizable
+js/shapes.js          Las cuatro formas originales y sus colores
+js/roses.js           Rosas en el mundo 3D, materiales y mezcla 60/40
+js/scene.js           Galaxia WebGL, órbita, transiciones y rosas
+js/app.js             Ventanas, galerías y controles de audio
+assets/images/        Fotografías nuevas
+assets/videos/        Videos nuevos
+assets/audio/         Música nueva
+assets/rose.svg       Ilustración decorativa original
+assets/decor/         Rosa botánica con transparencia para la lluvia
+assets/vendor/        Three.js r128 y su licencia MIT
+scripts/              Servidor local y comprobación de archivos
+tests/                Pruebas de navegación e interacción
+```
+
+## Agregar contenido
+
+Edita únicamente `js/content.js` para agregar contenido. Las rutas parten de `index.html`. Usa nombres de archivo sencillos y formatos compatibles con el navegador: JPG/WebP/PNG para fotos, MP4 para video y MP3 para audio.
+
+Ejemplo de estructura (los archivos de ejemplo no están incluidos):
+
+```js
+window.SITE_CONTENT = {
+  brand: 'Nombre del espacio',
+  title: 'Título de la pestaña',
+  heading: 'Título de portada', // null conserva el diseño de dos líneas
+  description: 'Presentación de la historia.',
+  historia: [
+    { titulo: 'El primer capítulo', texto: 'Escribe aquí la historia.\n\nPuedes separar párrafos.' }
+  ],
+  palabras: [
+    { titulo: 'Una dedicatoria', texto: 'Escribe aquí la carta o poema.' }
+  ],
+  poemas: [],
+  motivos: [],
+  planes: [],
+  detalles: [],
+  fotos: [
+    { src: 'assets/images/foto.webp', titulo: 'Pie de foto', descripcion: 'Descripción accesible de la foto' }
+  ],
+  videos: [
+    { src: 'assets/videos/momento.mp4', titulo: 'Título del video', descripcion: 'Descripción del momento' }
+  ],
+  musica: { src: 'assets/audio/cancion.mp3' }
+};
+```
+
+Conserva `[]` en las secciones pendientes y `musica: null` si no hay canción. No se generan dedicatorias ni recuerdos ficticios. El texto se trata como texto plano, sin interpretar HTML.
+
+## Interacciones y rendimiento
+
+La paleta da protagonismo al morado: estrellas violetas, tarjetas lavanda y aros morados, con bordó como acento. El corazón es morado. Las demás figuras mantienen sus colores originales: lirio claro con centro dorado, fresa roja y Snoopy blanco con detalles oscuros. La lluvia contiene exactamente un 60 % de rosas moradas y un 40 % bordó en su población total (18/12 en escritorio, 12/8 en móvil); el porcentaje visible en cada instante depende de la perspectiva.
+
+- Pulsa Entrar al universo. La cámara orbita lentamente alrededor de las figuras y las tarjetas.
+- Arrastra con el botón izquierdo para girar horizontal y verticalmente. Clic derecho o Mayús + arrastre desplaza la vista. La rueda acerca o aleja. Tras mover manualmente, la órbita deja de girar sola para respetar la vista elegida.
+- Las teclas izquierda/derecha y arriba/abajo controlan los dos ejes. Tab permite acceder a las tarjetas sin mostrar un menú de secciones.
+- Al tocar una tarjeta, la cámara recorre un arco exterior y se coloca de frente antes de mostrar su contenido. Al cerrar vuelve a la vista anterior. La trayectoria mantiene una distancia horizontal mínima de 21 unidades al centro; la tarjeta enfocada es opaca y escribe en el búfer de profundidad para que las figuras no se vean a través de ella.
+- La figura central rota y cambia automáticamente: corazón, lirio, fresa y Snoopy. Inicia una transformación cada 5 segundos, con transiciones suaves de 2,2 segundos incluidas dentro de ese intervalo. Snoopy tiene cabeza y hocico alargados, nariz negra, orejas caídas, ojos, boca, collar rojo y cuerpo con patas y cola; usa mezcla normal para mantener visibles sus rasgos negros.
+- Las galerías aceptan botones y teclas izquierda/derecha. Las fotos también aceptan deslizamiento horizontal; los videos tienen controles nativos.
+- Escape cierra las ventanas y devuelve el foco al botón de origen.
+- Las rosas caen en coordenadas del mundo 3D, con balanceo, perspectiva y pruebas de profundidad. Su geometría se comparte y usan solo dos texturas pequeñas. La transparencia descarta los bordes vacíos para evitar rectángulos que tapen otras figuras. Se atenúan al enfocar una tarjeta y al acercarse demasiado a la cámara.
+- Puedes pausar las animaciones. La lluvia no tiene un botón propio. Se respeta la preferencia del sistema de movimiento reducido.
+- La música solo se carga cuando está configurada y se reproduce al pulsar su botón. Se pausa al reproducir un video y se reanuda al cerrar la galería si estaba activa.
+- La escena limita la densidad de píxeles y la animación a 30 FPS, reduce partículas en móvil y se detiene cuando la pestaña está oculta o hay una sección abierta. Las geometrías y texturas se reutilizan.
+- Las fotos y los videos se cargan al abrirlos. Los videos anteriores se descargan de memoria al navegar o cerrar.
+
+Para verificar archivos y ejecutar las pruebas:
+
+```sh
+npm run check
+npm test
+```
+
+Las pruebas usan un DOM simulado y las clases reales de Three.js, con el renderizador sustituido para funcionar sin GPU; no verifican el aspecto visual. También conviene revisar el resultado en navegadores de escritorio y móvil antes de compartirlo. Se necesita un navegador con WebGL. Para publicar basta alojar `index.html`, `css/`, `js/` y `assets/` en un hosting estático. Cualquier contenido que agregues a esos archivos será accesible a quienes puedan visitar la página.
