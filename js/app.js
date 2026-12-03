@@ -104,7 +104,10 @@
     else openSection(name, trigger);
   }
   document.querySelectorAll('[data-section]').forEach(button => button.addEventListener('click', () => requestOpen(button.dataset.section, button)));
-  $('enter-button').addEventListener('click', () => { $('start-overlay').hidden = true; scene?.start(); });
+  $('enter-button').addEventListener('click', () => {
+    $('start-overlay').hidden = true; scene?.start();
+    if (musicSource && music.paused) playMusic();
+  });
   if (scene) scene.onSelect = name => requestOpen(name, [...document.querySelectorAll('[data-section]')].find(button => button.dataset.section === name));
   $('orbit-left').addEventListener('click', () => scene?.rotate(-.3));
   $('orbit-right').addEventListener('click', () => scene?.rotate(.3));
@@ -150,6 +153,7 @@
   const musicSource = safeSource(content.musica?.src);
   if (musicSource) {
     music.src = musicSource; music.volume = .45; $('music-toggle').hidden = false;
+    if (content.musica.titulo) $('music-toggle').title = content.musica.titulo;
     $('music-toggle').addEventListener('click', () => { resumeMusic = false; if (music.paused) playMusic(); else music.pause(); updateMusic(); });
     music.addEventListener('pause', updateMusic); music.addEventListener('play', updateMusic);
     music.addEventListener('error', () => { $('status').textContent = 'La música no está disponible. Revisa el archivo configurado.'; updateMusic(); });

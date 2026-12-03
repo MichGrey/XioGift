@@ -79,7 +79,7 @@ La paleta da protagonismo al morado: estrellas violetas, tarjetas lavanda y aros
 - Escape cierra las ventanas y devuelve el foco al botón de origen.
 - Las rosas caen en coordenadas del mundo 3D, con balanceo, perspectiva y pruebas de profundidad. Su geometría se comparte y usan solo dos texturas pequeñas. La transparencia descarta los bordes vacíos para evitar rectángulos que tapen otras figuras. Se atenúan al enfocar una tarjeta y al acercarse demasiado a la cámara.
 - Puedes pausar las animaciones. La lluvia no tiene un botón propio. Se respeta la preferencia del sistema de movimiento reducido.
-- La música solo se carga cuando está configurada y se reproduce al pulsar su botón. Se pausa al reproducir un video y se reanuda al cerrar la galería si estaba activa.
+- La música de fondo configurada es Piénsalo, de Junior H, copiada desde Descargas a `assets/audio/junior-h-piensalo.mp3`. Empieza al pulsar Entrar al universo y se repite en bucle. Su botón permite pausar y reanudar. Se pausa al reproducir un video y se reanuda al cerrar la galería si estaba activa.
 - La escena limita la densidad de píxeles y la animación a 30 FPS, reduce partículas en móvil y se detiene cuando la pestaña está oculta o hay una sección abierta. Las geometrías y texturas se reutilizan.
 - Las fotos y los videos se cargan al abrirlos. Los videos anteriores se descargan de memoria al navegar o cerrar.
 

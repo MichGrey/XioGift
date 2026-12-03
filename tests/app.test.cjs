@@ -37,7 +37,7 @@ function setup(content, withScene = false, viewport = {}) {
     addEventListener(name, callback) { this.listeners[name] = callback; }, removeEventListener() {} };
   let nextFrame = 1;
   const frames = new Map();
-  const universe = { paused: false, roses: true, setPaused(value) { this.paused = value; }, setRoses(value) { this.roses = value; }, rotate() {} };
+  const universe = { paused: false, roses: true, start() {}, setPaused(value) { this.paused = value; }, setRoses(value) { this.roses = value; }, rotate() {} };
   const window = { SITE_CONTENT: content, Universe: universe, innerWidth: viewport.width || 1400, innerHeight: viewport.height || 900, devicePixelRatio: 2, addEventListener() {}, removeEventListener() {} };
   const rendered = {};
   const THREE = { ...require('../assets/vendor/three.min.js'), WebGLRenderer: class { setPixelRatio() {} setSize() {} render(scene, camera) { scene.updateMatrixWorld(); camera.updateMatrixWorld(); rendered.scene = scene; rendered.camera = camera; } dispose() {} } };
@@ -53,15 +53,31 @@ function setup(content, withScene = false, viewport = {}) {
 }
 const empty = () => ({ historia: [], palabras: [], fotos: [], videos: [], musica: null });
 
-test('La base entregada no contiene medios ni dedicatorias personales', () => {
+test('La base conserva las secciones vacías y solo la canción de fondo autorizada', () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
   for (const key of ['historia', 'palabras', 'poemas', 'motivos', 'planes', 'detalles', 'fotos', 'videos']) assert.equal(context.window.SITE_CONTENT[key].length, 0);
-  assert.equal(context.window.SITE_CONTENT.musica, null);
-  for (const folder of ['images', 'videos', 'audio']) {
+  assert.equal(context.window.SITE_CONTENT.musica.src, 'assets/audio/junior-h-piensalo.mp3');
+  assert.ok(fs.statSync(path.join(root, context.window.SITE_CONTENT.musica.src)).size > 0);
+  const audioFiles = fs.readdirSync(path.join(root, 'assets/audio')).filter(file => file !== '.gitkeep');
+  assert.deepEqual(audioFiles, ['junior-h-piensalo.mp3']);
+  for (const folder of ['images', 'videos']) {
     const files = fs.readdirSync(path.join(root, 'assets', folder), { recursive: true });
     assert.ok(!files.some(file => /\.(mp3|mp4|m4a|jpe?g|png|webp)$/i.test(file)));
   }
+});
+test('La canción empieza al entrar al universo y se puede pausar o reanudar', async () => {
+  const context = vm.createContext({ window: {} });
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
+  const { ids } = setup(context.window.SITE_CONTENT);
+  assert.equal(ids.music.paused, true, 'No reproduce sin una interacción del usuario');
+  assert.equal(ids.music.src, 'assets/audio/junior-h-piensalo.mp3');
+  assert.equal(ids['music-toggle'].hidden, false);
+  ids['enter-button'].emit('click'); await Promise.resolve();
+  assert.equal(ids.music.paused, false);
+  assert.equal(ids['music-toggle'].textContent, 'Pausar música');
+  ids['music-toggle'].emit('click'); assert.equal(ids.music.paused, true);
+  ids['music-toggle'].emit('click'); await Promise.resolve(); assert.equal(ids.music.paused, false);
 });
 test('Todas las secciones vacías abren, cierran y restauran el foco', () => {
   const { ids, buttons, document } = setup(empty());

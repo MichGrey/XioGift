@@ -16,5 +16,8 @@ window.SITE_CONTENT = {
   detalles: [],
   fotos: [],
   videos: [],
-  musica: null
+  musica: {
+    src: 'assets/audio/junior-h-piensalo.mp3',
+    titulo: 'Piénsalo — Junior H'
+  }
 };
