@@ -77,6 +77,7 @@
   let paused = reduced, roses = !reduced, started = false, suspended = false, destroyed = false;
   let orbit = .35, elevation = .12, zoom = 1, shapeIndex = 0, targetShape = 0, morph = -1, drag = null;
   let focus = null, transition = null;
+  let mode = 'main', portalState = null, portalWorld = null, photoWorld = null;
   const pan = new THREE.Vector3(), savedPosition = new THREE.Vector3(), savedQuaternion = new THREE.Quaternion();
   const ray = new THREE.Raycaster(), pointer = new THREE.Vector2(), lookAt = new THREE.Vector3(0, .3, 0);
   function resize() {
@@ -85,8 +86,11 @@
   }
   function nextShape() {
     fromPositions.set(positions); fromColors.set(colors); targetShape = (targetShape + 1) % 4;
-    // La suma de luces borra el negro: Snoopy necesita mezcla normal para sus rasgos.
-    figure.material.blending = targetShape === 3 || shapeIndex === 3 ? THREE.NormalBlending : THREE.AdditiveBlending;
+    // La mezcla normal conserva el café intenso del peluche y el relieve de la rosa.
+    const solidColor = [1, 3].includes(targetShape) || [1, 3].includes(shapeIndex);
+    figure.material.blending = solidColor ? THREE.NormalBlending : THREE.AdditiveBlending;
+    figure.material.toneMapped = !solidColor;
+    figure.material.size = targetShape === 3 ? .15 : .12;
     if (paused || reduced) { positions.set(shapes.positions[targetShape]); colors.set(shapes.colors[targetShape]); shapeIndex = targetShape; morph = -1; geometry.attributes.position.needsUpdate = true; geometry.attributes.color.needsUpdate = true; }
     else morph = 0;
     $('figure-name').textContent = shapes.names[targetShape]; requestDraw();
@@ -119,7 +123,36 @@
       focus = null;
     }, true);
   }
+  function travel(destination) {
+    if (!started || portalState || mode === destination) return false;
+    if (!photoWorld) {
+      photoWorld = window.PhotoGalaxy.create(THREE, mobile, window.SITE_CONTENT?.fotos);
+      photoWorld.onReady = requestDraw;
+      photoWorld.onFocusChange = (index, busy) => api.onPhotoFocusChange?.(index, busy);
+    }
+    if (!portalWorld) portalWorld = window.GalaxyPortal.create(THREE, mobile);
+    if (destination === 'main') photoWorld.resetFocus();
+    const clip = window.SITE_CONTENT?.portalAudio;
+    portalState = { destination, elapsed: 0, duration: reduced ? 0 : clip?.src ? (Number(clip.durationSeconds) || 1.515102) + 3 : 3.4,
+      waitingForAudio: Boolean(clip?.src) && !reduced };
+    mode = 'portal'; suspended = false; drag = null; last = 0;
+    api.onWorldChange?.('portal', destination); requestDraw(); return true;
+  }
   function draw(delta) {
+    if (mode === 'portal') {
+      portalState.elapsed += delta;
+      const rawProgress = portalState.duration ? Math.min(1, portalState.elapsed / portalState.duration) : 1;
+      const progress = portalState.waitingForAudio ? Math.min(.96, rawProgress) : rawProgress;
+      portalWorld.update(progress, width / height); renderer.render(portalWorld.scene, portalWorld.camera);
+      if (progress >= 1) {
+        mode = portalState.destination; portalState = null;
+        $('zoom-label').textContent = mode === 'photos' ? photoWorld.zoom(0) : zoom.toFixed(1) + '×';
+        if (mode === 'main') clearFocus();
+        api.onWorldChange?.(mode);
+      }
+      return;
+    }
+    if (mode === 'photos') { photoWorld.update(delta, width / height, height, paused); renderer.render(photoWorld.scene, photoWorld.camera); return; }
     let afterRender = null;
     elapsed += delta;
     shapeTime += delta;
@@ -132,7 +165,9 @@
       geometry.attributes.position.needsUpdate = true; geometry.attributes.color.needsUpdate = true;
       if (morph >= 1) {
         shapeIndex = targetShape; morph = -1;
-        figure.material.blending = shapeIndex === 3 ? THREE.NormalBlending : THREE.AdditiveBlending;
+        const solidColor = [1, 3].includes(shapeIndex);
+        figure.material.blending = solidColor ? THREE.NormalBlending : THREE.AdditiveBlending;
+        figure.material.toneMapped = !solidColor;
       }
     }
     figure.rotation.x = Math.sin(elapsed * 2.5) * .08; figure.rotation.y += delta * .24; figure.rotation.z = Math.sin(elapsed * 1.6) * .04;
@@ -171,17 +206,17 @@
 
   function tick(time) {
     frame = 0; if (destroyed || document.hidden) return;
-    if ((paused && !transition) || !started || suspended) { draw(0); last = 0; return; }
+    if ((paused && !transition && mode !== 'portal' && !(mode === 'photos' && photoWorld.animating)) || !started || suspended) { draw(0); last = 0; return; }
     if (!last || time - last >= 1000 / 30) { draw(last ? Math.min((time - last) / 1000, .08) : 0); last = time; }
     if (!frame) frame = requestAnimationFrame(tick);
   }
   function requestDraw() { if (!frame && !document.hidden && !destroyed) frame = requestAnimationFrame(tick); }
   let manualNavigation = false;
-  function rotate(amount = .3) { if (focus) return; manualNavigation = true; orbit += amount; requestDraw(); }
-  function tilt(amount) { if (focus) return; manualNavigation = true; elevation = Math.max(-1.35, Math.min(1.35, elevation + amount)); requestDraw(); }
-  function setZoom(amount) { if (focus) return; zoom = Math.max(.45, Math.min((width < 701 ? 42 : 30) / MIN_DISTANCE, zoom + amount)); $('zoom-label').textContent = zoom.toFixed(1) + '×'; requestDraw(); }
+  function rotate(amount = .3) { if (mode === 'photos') { photoWorld.rotate(-amount / .005); requestDraw(); return; } if (focus || mode === 'portal') return; manualNavigation = true; orbit += amount; requestDraw(); }
+  function tilt(amount) { if (mode === 'photos') { photoWorld.rotate(0, amount / .005); requestDraw(); return; } if (focus || mode === 'portal') return; manualNavigation = true; elevation = Math.max(-1.35, Math.min(1.35, elevation + amount)); requestDraw(); }
+  function setZoom(amount) { if (mode === 'photos') { $('zoom-label').textContent = photoWorld.zoom(amount); requestDraw(); return; } if (focus || mode === 'portal') return; zoom = Math.max(.45, Math.min((width < 701 ? 42 : 30) / MIN_DISTANCE, zoom + amount)); $('zoom-label').textContent = zoom.toFixed(1) + '×'; requestDraw(); }
   function startDrag(event) {
-    if (!started || suspended || focus || drag || ![0, 2].includes(event.button)) return;
+    if (!started || suspended || mode === 'portal' || (mode === 'main' && focus) || drag || ![0, 2].includes(event.button)) return;
     drag = { x: event.clientX, lastX: event.clientX, y: event.clientY, lastY: event.clientY, moved: 0, pointer: event.pointerId, pan: event.button === 2 || event.shiftKey };
     canvas.setPointerCapture(event.pointerId);
   }
@@ -189,6 +224,10 @@
     if (!drag || drag.pointer !== event.pointerId) return;
     drag.moved = Math.max(drag.moved, Math.hypot(event.clientX - drag.x, event.clientY - drag.y));
     const dx = event.clientX - drag.lastX, dy = event.clientY - drag.lastY;
+    if (mode === 'photos') {
+      if (drag.pan) photoWorld.pan(dx, dy, height); else photoWorld.rotate(dx, dy);
+      drag.lastX = event.clientX; drag.lastY = event.clientY; requestDraw(); return;
+    }
     if (drag.moved > 6) manualNavigation = true;
     if (drag.pan) {
       const units = 2 * camera.position.distanceTo(lookAt.clone().add(pan)) * Math.tan(camera.fov * Math.PI / 360) / height;
@@ -201,6 +240,7 @@
     if (!drag || drag.pointer !== event.pointerId) return;
     const click = drag.moved < 7 && !drag.pan; drag = null;
     if (click && event.type !== 'pointercancel') {
+      if (mode === 'photos') { const index = photoWorld.pick(event.clientX, event.clientY, width, height); if (index !== null) api.onPhotoSelect?.(index); return; }
       pointer.set(event.clientX / width * 2 - 1, -event.clientY / height * 2 + 1); ray.setFromCamera(pointer, camera);
       const hit = ray.intersectObjects(cards.children)[0]; if (hit) api.onSelect?.(hit.object.userData.section);
     }
@@ -213,14 +253,27 @@
   window.addEventListener('resize', resize); document.addEventListener('visibilitychange', visibility);
   const api = window.Universe = {
     get paused() { return paused; }, get roses() { return roses; }, get shape() { return shapeIndex; }, get targetShape() { return targetShape; },
+    get mode() { return mode; },
+    portalAudioFinished(played = true) {
+      if (!portalState || reduced) return;
+      portalState.waitingForAudio = false;
+      if (played) portalState.duration = portalState.elapsed + 3;
+      requestDraw();
+    },
+    get photoFocused() { return photoWorld?.focused ?? false; },
+    focusPhoto(index) { const changed = mode === 'photos' && photoWorld.focusPhoto(index, paused || reduced); requestDraw(); return changed; },
+    changePhoto(direction) { const changed = mode === 'photos' && photoWorld.changePhoto(direction, paused || reduced); requestDraw(); return changed; },
+    leavePhotoFocus() { const changed = mode === 'photos' && photoWorld.leaveFocus(paused || reduced); requestDraw(); return changed; }, onPhotoFocusChange: null,
     start() { started = true; last = 0; requestDraw(); },
     setPaused(value) { paused = Boolean(value); last = 0; requestDraw(); }, setRoses(value) { roses = Boolean(value); requestDraw(); },
     setSuspended(value) { suspended = Boolean(value); last = 0; requestDraw(); }, rotate, tilt, setZoom, focusCard, clearFocus, onSelect: null,
+    enterPhotoGalaxy() { return travel('photos'); }, leavePhotoGalaxy() { return travel('main'); }, onWorldChange: null, onPhotoSelect: null,
     destroy() {
       destroyed = true; cancelAnimationFrame(frame); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', visibility);
       canvas.removeEventListener('pointerdown', startDrag); canvas.removeEventListener('pointermove', moveDrag); canvas.removeEventListener('pointerup', endDrag); canvas.removeEventListener('pointercancel', endDrag); canvas.removeEventListener('wheel', wheel);
       canvas.removeEventListener('contextmenu', preventContextMenu);
       flowerRain.dispose(); scene.remove(flowerRain.group);
+      photoWorld?.dispose(); portalWorld?.dispose();
       scene.traverse(object => { object.geometry?.dispose(); if (object.material) { object.material.map?.dispose(); object.material.dispose(); } }); renderer.dispose();
     }
   };

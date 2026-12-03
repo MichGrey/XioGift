@@ -1,6 +1,6 @@
 # Nuestro universo
 
-Base estática personalizable que conserva la experiencia de la página original: galaxia 3D a pantalla completa, ocho tarjetas distribuidas en un círculo, tres aros de neón y figura central de partículas que pasa por corazón, lirio, fresa y Snoopy. Las tarjetas están a 14 unidades del centro para dejar espacio alrededor de las figuras. Incluye lluvia de rosas. Usa Three.js r128, la misma versión de la base original, guardada localmente. El contenido personal está vacío.
+Base estática personalizable que conserva la experiencia de la página original: galaxia 3D a pantalla completa, ocho tarjetas distribuidas en un círculo, tres aros de neón y figura central de partículas que pasa por corazón, rosa, fresa y oso de peluche. Las tarjetas están a 14 unidades del centro para dejar espacio alrededor de las figuras. Incluye lluvia de rosas. Usa Three.js r128, la misma versión de la base original, guardada localmente. El contenido personal está vacío.
 
 ## Abrir la página
 
@@ -20,13 +20,15 @@ css/styles.css        Estilo visual y adaptación móvil
 js/content.js         Todo el contenido personalizable
 js/shapes.js          Las cuatro formas originales y sus colores
 js/roses.js           Rosas en el mundo 3D, materiales y mezcla 60/40
+js/portal.js          Túnel de partículas y aros para viajar entre escenas
+js/photo-galaxy.js    Galaxia de recuerdos y fotografías flotantes
 js/scene.js           Galaxia WebGL, órbita, transiciones y rosas
 js/app.js             Ventanas, galerías y controles de audio
 assets/images/        Fotografías nuevas
 assets/videos/        Videos nuevos
 assets/audio/         Música nueva
 assets/rose.svg       Ilustración decorativa original
-assets/decor/         Rosa botánica con transparencia para la lluvia
+assets/decor/         Rosa botánica y cielo estrellado de referencia
 assets/vendor/        Three.js r128 y su licencia MIT
 scripts/              Servidor local y comprobación de archivos
 tests/                Pruebas de navegación e interacción
@@ -68,18 +70,21 @@ Conserva `[]` en las secciones pendientes y `musica: null` si no hay canción. N
 
 ## Interacciones y rendimiento
 
-La paleta da protagonismo al morado: estrellas violetas, tarjetas lavanda y aros morados, con bordó como acento. El corazón es morado. Las demás figuras mantienen sus colores originales: lirio claro con centro dorado, fresa roja y Snoopy blanco con detalles oscuros. La lluvia contiene exactamente un 60 % de rosas moradas y un 40 % bordó en su población total (18/12 en escritorio, 12/8 en móvil); el porcentaje visible en cada instante depende de la perspectiva.
+La paleta da protagonismo al morado: estrellas violetas, tarjetas lavanda y aros morados, con bordó como acento. El corazón es morado. La rosa tiene pétalos rojos, tallo y hojas; la fresa sigue roja; el oso de peluche usa café intenso con hocico y almohadillas más claros. La lluvia contiene exactamente un 60 % de rosas moradas y un 40 % bordó en su población total (18/12 en escritorio, 12/8 en móvil); el porcentaje visible en cada instante depende de la perspectiva.
 
 - Pulsa Entrar al universo. La cámara orbita lentamente alrededor de las figuras y las tarjetas.
 - Arrastra con el botón izquierdo para girar horizontal y verticalmente. Clic derecho o Mayús + arrastre desplaza la vista. La rueda acerca o aleja. Tras mover manualmente, la órbita deja de girar sola para respetar la vista elegida.
 - Las teclas izquierda/derecha y arriba/abajo controlan los dos ejes. Tab permite acceder a las tarjetas sin mostrar un menú de secciones.
 - Al tocar una tarjeta, la cámara recorre un arco exterior y se coloca de frente antes de mostrar su contenido. Al cerrar vuelve a la vista anterior. La trayectoria mantiene una distancia horizontal mínima de 21 unidades al centro; la tarjeta enfocada es opaca y escribe en el búfer de profundidad para que las figuras no se vean a través de ella.
-- La figura central rota y cambia automáticamente: corazón, lirio, fresa y Snoopy. Inicia una transformación cada 5 segundos, con transiciones suaves de 2,2 segundos incluidas dentro de ese intervalo. Snoopy tiene cabeza y hocico alargados, nariz negra, orejas caídas, ojos, boca, collar rojo y cuerpo con patas y cola; usa mezcla normal para mantener visibles sus rasgos negros.
+- La figura central rota y cambia automáticamente: corazón, rosa, fresa y oso de peluche. Inicia una transformación cada 5 segundos, con transiciones suaves de 2,2 segundos incluidas dentro de ese intervalo. El oso tiene orejas redondas, ojos, hocico, patas, almohadillas y costuras; usa mezcla normal sin tone mapping para conservar el café saturado.
 - Las galerías aceptan botones y teclas izquierda/derecha. Las fotos también aceptan deslizamiento horizontal; los videos tienen controles nativos.
+- La tarjeta Fotos muestra Entrar en la galaxia. El portal reproduce el audio local de Kirby y espera tres segundos más después de que termine; no tiene barra de carga. Lleva a una segunda escena con la imagen de un jardín de rosas como fondo, sin arbustos, sendero ni rosas modelados en 3D. La galaxia principal conserva su escenario.
+- Agrega las fotografías a la lista `fotos` de `js/content.js`: la segunda galaxia las carga al entrar. Si la lista está vacía aparecen ocho marcos de espera, sin fotografías inventadas. Toca una foto para que la cámara se acerque a ella y la ponga de frente dentro del espacio. No se abre una ventana. Durante el zoom solo se ven las flechas anterior/siguiente y una X para volver a la vista general. El desplazamiento entre fotografías dura 1,7 segundos y se controla con cada clic. Las teclas izquierda/derecha también cambian la foto; Escape sale del zoom. Volver a nuestro universo, o Escape fuera del zoom, regresa por el portal a la escena original.
+- El portal respeta movimiento reducido: en ese caso el cambio de escena es inmediato. La pausa de animaciones también se aplica a las fotos flotantes.
 - Escape cierra las ventanas y devuelve el foco al botón de origen.
 - Las rosas caen en coordenadas del mundo 3D, con balanceo, perspectiva y pruebas de profundidad. Su geometría se comparte y usan solo dos texturas pequeñas. La transparencia descarta los bordes vacíos para evitar rectángulos que tapen otras figuras. Se atenúan al enfocar una tarjeta y al acercarse demasiado a la cámara.
 - Puedes pausar las animaciones. La lluvia no tiene un botón propio. Se respeta la preferencia del sistema de movimiento reducido.
-- La música de fondo configurada es Piénsalo, de Junior H, copiada desde Descargas a `assets/audio/junior-h-piensalo.mp3`. Empieza al pulsar Entrar al universo y se repite en bucle. Su botón permite pausar y reanudar. Se pausa al reproducir un video y se reanuda al cerrar la galería si estaba activa.
+- La música de fondo configurada es Piénsalo, de Junior H, copiada desde Descargas a `assets/audio/junior-h-piensalo.mp3`. Empieza al pulsar Entrar al universo y se repite en bucle. Su botón permite pausar y reanudar. Se pausa durante el portal y el jardín. Al volver a la galaxia principal continúa desde el mismo punto si estaba sonando antes de entrar. También se pausa al reproducir un video y se reanuda al cerrar la galería si estaba activa.
 - La escena limita la densidad de píxeles y la animación a 30 FPS, reduce partículas en móvil y se detiene cuando la pestaña está oculta o hay una sección abierta. Las geometrías y texturas se reutilizan.
 - Las fotos y los videos se cargan al abrirlos. Los videos anteriores se descargan de memoria al navegar o cerrar.
 

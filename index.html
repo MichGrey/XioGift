@@ -7,13 +7,15 @@
   <meta name="description" content="Galaxia interactiva de partículas, figuras y recuerdos.">
   <title>Nuestro universo</title>
   <link rel="icon" href="assets/rose.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css?v=garden-audio-5">
   <script defer src="assets/vendor/three.min.js"></script>
-  <script defer src="js/content.js"></script>
-  <script defer src="js/shapes.js"></script>
-  <script defer src="js/roses.js"></script>
-  <script defer src="js/scene.js"></script>
-  <script defer src="js/app.js"></script>
+  <script defer src="js/content.js?v=garden-audio-5"></script>
+  <script defer src="js/shapes.js?v=garden-audio-5"></script>
+  <script defer src="js/roses.js?v=garden-audio-5"></script>
+  <script defer src="js/portal.js?v=garden-audio-5"></script>
+  <script defer src="js/photo-galaxy.js?v=garden-audio-5"></script>
+  <script defer src="js/scene.js?v=garden-audio-5"></script>
+  <script defer src="js/app.js?v=garden-audio-5"></script>
 </head>
 <body>
   <canvas id="universe" tabindex="0" aria-label="Galaxia 3D. Arrastra para girar; clic derecho o Mayús y arrastre para desplazar; rueda para acercar. Pulsa Tab para explorar las tarjetas."></canvas>
@@ -27,7 +29,7 @@
     </div>
     <header class="scene-header"><span id="brand-name">Nuestro universo</span><span id="figure-name" aria-live="polite">Corazón</span></header>
     <div id="scene-error" role="alert" hidden>No se pudo iniciar la escena 3D. Prueba con un navegador compatible con WebGL.</div>
-    <div class="orbit-controls" aria-label="Girar y acercar la galaxia">
+    <div class="orbit-controls" id="orbit-controls" aria-label="Girar y acercar la galaxia">
       <button class="icon-button" id="orbit-left" type="button" aria-label="Girar a la izquierda">◀</button>
       <button class="icon-button" id="orbit-right" type="button" aria-label="Girar a la derecha">▶</button>
       <span class="control-divider"></span>
@@ -39,8 +41,17 @@
       <button class="text-button" id="music-toggle" type="button" hidden>Música</button>
       <button class="icon-button" id="motion-toggle" type="button" aria-label="Pausar animaciones" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
     </div>
-    <p class="scene-hint">Arrastra para girar · Clic derecho para desplazar · Rueda para zoom</p>
-    <div class="card-shortcuts" aria-label="Tarjetas de la galaxia">
+    <p class="scene-hint" id="scene-hint">Arrastra para girar · Clic derecho para desplazar · Rueda para zoom</p>
+    <div class="photo-hud" id="photo-hud" hidden><button class="secondary-button" id="return-galaxy" type="button">Volver a nuestro universo</button><p id="photo-galaxy-caption"></p></div>
+    <div class="photo-focus-controls" id="photo-focus-controls" hidden>
+      <p class="sr-only" id="photo-focus-caption"></p>
+      <span class="sr-only" id="photo-focus-count" aria-live="polite"></span>
+      <button class="photo-arrow photo-previous" id="photo-previous" type="button" aria-label="Anterior foto"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M21 5 10 16l11 11"/></svg></button>
+      <button class="photo-arrow photo-next" id="photo-next" type="button" aria-label="Siguiente foto"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m11 5 11 11-11 11"/></svg></button>
+      <button class="photo-close" id="photo-unfocus" type="button" aria-label="Salir del zoom"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m8 8 16 16M24 8 8 24"/></svg></button>
+    </div>
+    <div class="portal-overlay" id="portal-overlay" role="status" hidden><div class="portal-copy"><p class="eyebrow">Un viaje entre recuerdos</p><h2 id="portal-label">Cruzando el portal</h2></div></div>
+    <div class="card-shortcuts" id="card-shortcuts" aria-label="Tarjetas de la galaxia">
       <button data-section="historia" type="button">El comienzo</button>
       <button data-section="palabras" type="button">Cartas</button>
       <button data-section="poemas" type="button">Poemas</button>
@@ -59,6 +70,7 @@
     </div>
   </dialog>
   <audio id="music" preload="none" loop></audio>
+  <audio id="portal-audio" preload="metadata"></audio>
   <div class="sr-only" id="status" role="status" aria-live="polite"></div>
   <noscript><p class="noscript">Activa JavaScript para explorar la galaxia.</p></noscript>
 </body>

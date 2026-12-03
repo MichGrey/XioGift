@@ -7,3 +7,13 @@ Prompt utilizado: “Use case: stylized-concept. Asset type: a single transparen
 La escena decodifica esta imagen una vez y crea dos texturas de 256 píxeles de ancho. Se aplican a planos situados en coordenadas del mundo 3D con perspectiva, balanceo y profundidad; no hay una capa de rosas sobre la pantalla. Los planos comparten geometría y descartan los píxeles transparentes al escribir profundidad.
 
 La paleta actual genera dos variantes en memoria: morado y rojo bordó. El 60 % de las flores usa morado y el 40 % usa bordó, con cantidades exactas en escritorio y móvil. El tinte se aplica sobre la flor mediante composición de color, manteniendo el detalle de los pétalos, la transparencia y el verde del tallo y las hojas. El PNG original se conserva sin modificaciones.
+
+## Cielo de la galaxia de recuerdos
+
+`photo-galaxy.png` es la imagen de cielo estrellado adjuntada por el usuario como referencia para la segunda galaxia. Se copió al proyecto y se conserva sin modificaciones. Se usa como fondo proporcional; las estrellas próximas y las fotografías flotan por delante en coordenadas 3D.
+
+## Fondo del jardín de recuerdos
+
+`rose-garden.png` fue creado con la herramienta integrada ImageGen. Es el fondo de imagen del espacio de las fotografías; no se añaden modelos de jardín. Las fotos sí permanecen en el espacio 3D y la cámara se acerca a ellas sin abrir ventanas.
+
+Prompt utilizado: “Use case: stylized-concept. Asset type: a wide cinematic full-screen background for a romantic 3D floating-photo garden scene on a website. Create a beautiful immersive, realistic rose garden at violet twilight, as if standing inside a lush formal rose garden. Abundant large velvety purple roses predominate, with deep burgundy red roses as accents, about 60 percent purple and 40 percent burgundy blooms. Blooming rose bushes frame the left and right edges and the bottom foreground, small curving garden path recedes gently into soft distant hedges in the middle, natural green leaves, delicate dew and atmospheric purple haze. The center and upper middle remain relatively open and softly detailed so floating photographs will read clearly. Elegant moonlit blue-violet evening sky, subtle warm garden lanterns far in the distance, refined romantic botanical garden, realistic dimensional petals and rich saturated colors, beautiful softly diffused moonlight. Wide landscape 16:9 composition, high detail at edges, calm atmosphere, tasteful cinematic photograph, no people, no buildings as focal points, no signage, no text, no collage, no frames, no watermark. This should look like a real garden full of roses, not a space galaxy and not an illustration of a website.”

@@ -19,5 +19,9 @@ window.SITE_CONTENT = {
   musica: {
     src: 'assets/audio/junior-h-piensalo.mp3',
     titulo: 'Piénsalo — Junior H'
+  },
+  portalAudio: {
+    src: 'assets/audio/kirby-portal.mp3',
+    durationSeconds: 1.515102
   }
 };

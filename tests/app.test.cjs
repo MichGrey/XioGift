@@ -16,7 +16,7 @@ function setup(content, withScene = false, viewport = {}) {
     removeAttribute(key) { delete this.attrs[key]; if (key === 'src') this.src = ''; }
     addEventListener(name, callback) { (this.listeners[name] ||= []).push(callback); }
     removeEventListener() {}
-    emit(name, extra = {}) { for (const fn of this.listeners[name] || []) fn({ target: this, preventDefault() {}, ...extra }); }
+    emit(name, extra = {}) { return Promise.all((this.listeners[name] || []).map(fn => fn({ target: this, preventDefault() {}, ...extra }))); }
     querySelector() { return this.icon ||= new Element('path'); }
     closest() { return this.tagName === 'BUTTON' ? this : null; }
     focus() { document.activeElement = this; }
@@ -46,6 +46,8 @@ function setup(content, withScene = false, viewport = {}) {
   if (withScene) {
     vm.runInContext(fs.readFileSync(path.join(root, 'js/shapes.js'), 'utf8'), context);
     vm.runInContext(fs.readFileSync(path.join(root, 'js/roses.js'), 'utf8'), context);
+    vm.runInContext(fs.readFileSync(path.join(root, 'js/portal.js'), 'utf8'), context);
+    vm.runInContext(fs.readFileSync(path.join(root, 'js/photo-galaxy.js'), 'utf8'), context);
     vm.runInContext(fs.readFileSync(path.join(root, 'js/scene.js'), 'utf8'), context);
   }
   vm.runInContext(fs.readFileSync(path.join(root, 'js/app.js'), 'utf8'), context);
@@ -60,7 +62,8 @@ test('La base conserva las secciones vacías y solo la canción de fondo autoriz
   assert.equal(context.window.SITE_CONTENT.musica.src, 'assets/audio/junior-h-piensalo.mp3');
   assert.ok(fs.statSync(path.join(root, context.window.SITE_CONTENT.musica.src)).size > 0);
   const audioFiles = fs.readdirSync(path.join(root, 'assets/audio')).filter(file => file !== '.gitkeep');
-  assert.deepEqual(audioFiles, ['junior-h-piensalo.mp3']);
+  assert.deepEqual(audioFiles.sort(), ['junior-h-piensalo.mp3', 'kirby-portal.mp3']);
+  assert.equal(context.window.SITE_CONTENT.portalAudio.src, 'assets/audio/kirby-portal.mp3');
   for (const folder of ['images', 'videos']) {
     const files = fs.readdirSync(path.join(root, 'assets', folder), { recursive: true });
     assert.ok(!files.some(file => /\.(mp3|mp4|m4a|jpe?g|png|webp)$/i.test(file)));
@@ -143,7 +146,7 @@ test('Las cuatro figuras de la base tienen coordenadas y colores válidos', () =
   vm.runInContext(fs.readFileSync(path.join(root, 'js/shapes.js'), 'utf8'), context);
   const shapes = context.window.GalaxyShapes.create(6000);
   assert.equal(shapes.positions.length, 4);
-  assert.deepEqual(Array.from(shapes.names), ['Corazón', 'Lirio', 'Fresa', 'Snoopy']);
+  assert.deepEqual(Array.from(shapes.names), ['Corazón', 'Rosa', 'Fresa', 'Oso de peluche']);
   for (let i = 0; i < 4; i++) {
     assert.equal(shapes.positions[i].length, 18000);
     assert.ok(shapes.positions[i].every(Number.isFinite));
@@ -163,17 +166,18 @@ test('La galaxia cambia de figura automáticamente y se suspende después del ac
   for (let i = 0; i < 30 && frames.size; i++) step();
   assert.equal(ids['content-dialog'].open, true); assert.equal(frames.size, 0);
   ids['dialog-close'].emit('click'); step(); assert.equal(frames.size, 1);
-  let sawSnoopy = false;
+  let sawTeddy = false;
   const visited = new Set();
   for (let i = 0; i < 600; i++) {
     step();
     visited.add(window.Universe.shape);
     if (window.Universe.shape === 3 && window.Universe.targetShape === 3) {
-      sawSnoopy = true;
-      assert.equal(rendered.scene.getObjectByName('MorphFigure').material.blending, THREE.NormalBlending, 'Los rasgos negros de Snoopy no usan mezcla de luz aditiva');
+      sawTeddy = true;
+      assert.equal(rendered.scene.getObjectByName('MorphFigure').material.blending, THREE.NormalBlending, 'El café del oso no se blanquea con mezcla aditiva');
+      assert.equal(rendered.scene.getObjectByName('MorphFigure').material.toneMapped, false);
     }
   }
-  assert.equal(sawSnoopy, true);
+  assert.equal(sawTeddy, true);
   assert.equal(visited.size, 4, 'El ciclo completo recorre las cuatro figuras sin botón');
   window.Universe.destroy();
 });
@@ -276,15 +280,104 @@ test('Las rosas forman parte del mundo 3D con profundidad y proporción exacta 6
     window.Universe.destroy(); assert.equal(disposed, 2, 'Las texturas se liberan una sola vez');
   }
 });
-test('El corazón es morado y las otras figuras conservan sus colores originales', () => {
+test('El ciclo contiene corazón morado, rosa roja, fresa y oso café intenso', () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/shapes.js'), 'utf8'), context);
   const { colors } = context.window.GalaxyShapes.create(100);
   for (let i = 0; i < colors[0].length; i += 3) assert.ok(colors[0][i + 2] > colors[0][i] && colors[0][i] > colors[0][i + 1]);
-  assert.ok(colors[1][0] > .9 && colors[1][1] > .7 && colors[1][2] < .1, 'Centro dorado del lirio');
-  assert.ok(colors[1][90] > .9 && colors[1][91] > .85 && colors[1][92] > .8, 'Pétalos claros');
+  assert.ok(colors[1][0] > colors[1][2] && colors[1][2] > colors[1][1], 'Pétalos rojos');
   assert.ok(colors[2][90] > .8 && colors[2][91] < .1 && colors[2][92] < .2, 'Fresa roja');
-  assert.ok(colors[3][0] > .9 && colors[3][1] > .9 && colors[3][2] > .9, 'Snoopy blanco');
+  assert.ok(colors[3][0] > .5 && colors[3][0] > colors[3][1] * 1.8 && colors[3][1] > colors[3][2] * 2, 'Café saturado del oso');
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.ok(!html.includes('roses-toggle') && !html.includes('roses-canvas'), 'Sin botón ni capa de lluvia sobre la pantalla');
+});
+test('El portal lleva al jardín y la canción se pausa allí y retoma al regresar', async () => {
+  const content = empty(); content.musica = { src: 'assets/audio/junior-h-piensalo.mp3' };
+  const { window, frames, ids, buttons, rendered } = setup(content, true);
+  let time = 100;
+  const step = () => { const entry = frames.entries().next().value; if (!entry) return; const [id, fn] = entry; frames.delete(id); time += 40; fn(time); };
+  const advance = count => { for (let i = 0; i < count; i++) step(); };
+  ids['enter-button'].emit('click'); await Promise.resolve(); step();
+  assert.equal(ids.music.paused, false);
+  ids.music.currentTime = 42.5;
+  buttons[2].emit('click'); advance(30);
+  assert.equal(ids['content-dialog'].open, true);
+  const gate = ids['dialog-body'].children[0]; assert.equal(gate.className, 'photo-gate');
+  const enter = gate.children.find(node => node.tagName === 'BUTTON'); assert.equal(enter.textContent, 'Entrar en la galaxia');
+  enter.emit('click'); assert.equal(window.Universe.mode, 'portal'); assert.equal(ids['portal-overlay'].hidden, false);
+  assert.equal(window.Universe.enterPhotoGalaxy(), false, 'Evita viajes duplicados');
+  advance(90);
+  assert.equal(window.Universe.mode, 'photos'); assert.equal(ids['photo-hud'].hidden, false);
+  assert.equal(rendered.scene.name, 'PhotoGalaxy'); assert.ok(rendered.scene.getObjectByName('RoseGardenSky'));
+  assert.equal(rendered.scene.getObjectByName('RoseGarden3D'), undefined);
+  const photos = rendered.scene.getObjectByName('FloatingPhotos'); assert.equal(photos.children.length, 8);
+  assert.ok(photos.children.every(photo => photo.userData.photoIndex === null), 'Marcos vacíos sin inventar fotografías');
+  assert.equal(ids.music.paused, true); assert.equal(ids.music.currentTime, 42.5);
+  const before = rendered.camera.position.clone(); window.Universe.rotate(.5); step(); assert.ok(rendered.camera.position.distanceTo(before) > 1);
+  ids['return-galaxy'].emit('click'); assert.equal(window.Universe.mode, 'portal'); advance(120);
+  assert.equal(window.Universe.mode, 'main'); assert.equal(ids['photo-hud'].hidden, true); assert.equal(ids['portal-overlay'].hidden, true);
+  assert.ok(rendered.scene.getObjectByName('MorphFigure')); assert.equal(ids.music.paused, false);
+  assert.equal(ids.music.currentTime, 42.5);
+  window.Universe.destroy();
+});
+test('El portal espera al final del audio de Kirby y después dura tres segundos más', () => {
+  const content = empty(); content.musica = { src: 'song.mp3' }; content.portalAudio = { src: 'kirby.mp3', durationSeconds: 1.515102 };
+  const { window, frames, ids } = setup(content, true);
+  let time = 100;
+  const step = () => { const entry = frames.entries().next().value; if (!entry) return; const [id, fn] = entry; frames.delete(id); time += 40; fn(time); };
+  const advance = count => { for (let i = 0; i < count; i++) step(); };
+  ids['enter-button'].emit('click'); step(); ids.music.currentTime = 31.25;
+  window.Universe.enterPhotoGalaxy(); advance(140);
+  assert.equal(window.Universe.mode, 'portal', 'No sale del portal mientras el audio siga reproduciendo');
+  assert.equal(ids['portal-audio'].paused, false); assert.equal(ids.music.paused, true);
+  ids['portal-audio'].emit('ended'); advance(74);
+  assert.equal(window.Universe.mode, 'portal', 'Aún no transcurrieron los tres segundos extra');
+  advance(2); assert.equal(window.Universe.mode, 'photos'); assert.equal(ids.music.paused, true);
+  window.Universe.leavePhotoGalaxy(); advance(40); ids['portal-audio'].emit('ended'); advance(76);
+  assert.equal(window.Universe.mode, 'main'); assert.equal(ids.music.paused, false); assert.equal(ids.music.currentTime, 31.25);
+  window.Universe.destroy();
+});
+test('Tocar una fotografía hace zoom en el espacio, cambia lentamente y vuelve a la vista general', () => {
+  const content = empty(); content.fotos = [{ src: 'assets/images/a.webp', titulo: 'Primera' }, { src: 'assets/images/b.webp', titulo: 'Segunda' }];
+  const { window, frames, ids, rendered, THREE } = setup(content, true);
+  let time = 100;
+  const step = () => { const entry = frames.entries().next().value; if (!entry) return; const [id, fn] = entry; frames.delete(id); time += 40; fn(time); };
+  const advance = count => { for (let i = 0; i < count; i++) step(); };
+  ids['enter-button'].emit('click'); step(); window.Universe.enterPhotoGalaxy(); advance(90);
+  const saved = rendered.camera.position.clone(), group = rendered.scene.getObjectByName('FloatingPhotos');
+  assert.equal(group.children.length, 2);
+  window.Universe.onPhotoSelect(1);
+  assert.notEqual(ids['content-dialog'].open, true, 'No abre una ventana');
+  assert.equal(window.Universe.photoFocused, true);
+  assert.equal(ids['photo-focus-controls'].hidden, false);
+  assert.equal(ids['photo-focus-count'].textContent, '2 / 2');
+  assert.equal(ids['photo-next'].attrs['aria-disabled'], 'true');
+  advance(20);
+  assert.equal(ids['photo-next'].attrs['aria-disabled'], 'true', 'El acercamiento sigue en curso a los 800 ms');
+  advance(25);
+  assert.equal(ids['photo-next'].attrs['aria-disabled'], 'false');
+  const selected = group.children[1], normal = new THREE.Vector3(0, 0, 1).applyQuaternion(selected.quaternion);
+  assert.ok(normal.dot(rendered.camera.position.clone().sub(selected.position).normalize()) > .999);
+  assert.ok(selected.position.clone().project(rendered.camera).length() < 1.1);
+  assert.ok(rendered.camera.position.distanceTo(selected.position) < 7, 'La cámara se acerca a la fotografía real');
+  ids['photo-next'].emit('click'); assert.equal(ids['photo-focus-count'].textContent, '1 / 2');
+  const requested = ids['photo-focus-count'].textContent;
+  ids['photo-next'].emit('click'); assert.equal(ids['photo-focus-count'].textContent, requested, 'No acumula clics durante el viaje');
+  advance(45); assert.equal(ids['photo-focus-caption'].textContent, 'Primera');
+  ids['photo-unfocus'].emit('click'); advance(35);
+  assert.equal(window.Universe.photoFocused, false); assert.equal(ids['photo-focus-controls'].hidden, true);
+  assert.ok(rendered.camera.position.distanceTo(saved) < .02); assert.equal(window.Universe.mode, 'photos');
+  window.Universe.destroy();
+});
+test('El jardín es únicamente una imagen de fondo y la galaxia principal conserva su escenario', () => {
+  const { window, frames, ids, rendered } = setup(empty(), true);
+  let time = 100;
+  const step = () => { const entry = frames.entries().next().value; if (!entry) return; const [id, fn] = entry; frames.delete(id); time += 40; fn(time); };
+  ids['enter-button'].emit('click'); step();
+  assert.equal(rendered.scene.getObjectByName('RoseGarden3D'), undefined, 'La galaxia principal conserva su escenario');
+  window.Universe.enterPhotoGalaxy(); for (let i = 0; i < 90; i++) step();
+  assert.equal(rendered.scene.getObjectByName('RoseGarden3D'), undefined);
+  assert.ok(rendered.scene.getObjectByName('RoseGardenSky').isMesh);
+  assert.equal(rendered.scene.getObjectByName('GardenPath'), undefined);
+  window.Universe.destroy();
 });

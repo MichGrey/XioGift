@@ -5,6 +5,8 @@
   const scene = window.Universe;
   const dialog = $('content-dialog'), body = $('dialog-body');
   const controls = $('gallery-controls'), music = $('music');
+  const portalAudio = $('portal-audio');
+  let resumeMainMusicAfterGarden = false;
   const sections = {
     historia: { title: 'El comienzo', symbol: '✧', empty: 'Una historia por comenzar', detail: 'Aquí habrá espacio para contar cómo empezó todo.' },
     palabras: { title: 'Las palabras', symbol: '♡', empty: 'Las palabras llegarán', detail: 'Este lugar espera sus cartas, poemas y dedicatorias.' },
@@ -17,6 +19,7 @@
   };
   let currentSection = null, index = 0, items = [], returnFocus = null;
   let resumeMusic = false, touch = null, activeMedia = null, loadToken = 0;
+  let photoPreview = false, openingPortal = false;
   function textElement(tag, text, className) {
     const node = document.createElement(tag); node.textContent = String(text || '');
     if (className) node.className = className;
@@ -43,6 +46,15 @@
   function render() {
     disposeMedia();
     controls.hidden = true;
+    if (currentSection === 'fotos' && !photoPreview && scene?.enterPhotoGalaxy) {
+      const gate = textElement('div', '', 'photo-gate');
+      const preview = textElement('div', '', 'portal-preview'); preview.setAttribute('aria-hidden', 'true');
+      preview.append(textElement('span', '✦'));
+      gate.append(preview, textElement('h3', 'Un jardín de recuerdos'), textElement('p', 'Cruza el portal y descubre sus fotografías flotando en un jardín de rosas.'));
+      const enter = textElement('button', 'Entrar en la galaxia', 'primary-button portal-button'); enter.type = 'button';
+      enter.addEventListener('click', () => { openingPortal = true; dialog.close(); scene.enterPhotoGalaxy(); });
+      gate.append(enter); body.append(gate); return;
+    }
     if (!items.length) {
       const section = sections[currentSection], empty = textElement('div', '', 'empty-state');
       const symbol = textElement('span', section.symbol, 'empty-symbol'); symbol.setAttribute('aria-hidden', 'true');
@@ -79,18 +91,20 @@
     controls.hidden = items.length < 2;
     $('gallery-count').textContent = `${index + 1} / ${items.length}`;
   }
-  function openSection(name, trigger) {
+  function openSection(name, trigger, selectedIndex = 0, preview = false) {
     if (!sections[name]) return;
-    currentSection = name; index = 0;
+    currentSection = name; index = selectedIndex; photoPreview = preview;
     items = (Array.isArray(content[name]) ? content[name] : []).filter(item => item && typeof item === 'object' &&
       ((name === 'fotos' || name === 'videos') ? safeSource(item.src) : typeof item.texto === 'string' && item.texto.trim()));
     returnFocus = trigger || document.activeElement;
+    $('gallery-prev').textContent = name === 'fotos' ? 'Anterior foto' : 'Anterior';
+    $('gallery-next').textContent = name === 'fotos' ? 'Siguiente foto' : 'Siguiente';
     $('dialog-title').textContent = sections[name].title;
     $('dialog-kicker').textContent = content.brand || 'Nuestro espacio';
     render(); dialog.showModal(); dialog.scrollTop = 0; scene?.setSuspended?.(true);
     document.body.style.overflow = 'hidden'; $('dialog-close').focus();
   }
-  function changeItem(direction) { if (!items.length) return; index = (index + direction + items.length) % items.length; render(); }
+  function changeItem(direction) { if (items.length < 2) return; index = (index + direction + items.length) % items.length; render(); }
   function updateMusic() {
     $('music-toggle').textContent = music.paused ? 'Activar música' : 'Pausar música';
     $('music-toggle').setAttribute('aria-pressed', String(!music.paused));
@@ -109,20 +123,69 @@
     if (musicSource && music.paused) playMusic();
   });
   if (scene) scene.onSelect = name => requestOpen(name, [...document.querySelectorAll('[data-section]')].find(button => button.dataset.section === name));
+  if (scene) {
+    scene.onWorldChange = (mode, destination) => {
+      const photos = mode === 'photos', portal = mode === 'portal';
+      if (portal) {
+        if (destination === 'photos') resumeMainMusicAfterGarden = !music.paused;
+        music.pause(); updateMusic();
+        if (portalSource && !reducedMotion.matches) {
+          portalAudio.currentTime = 0;
+          portalAudio.play().catch(() => scene.portalAudioFinished?.(false));
+        } else scene.portalAudioFinished?.(false);
+      } else {
+        portalAudio.pause();
+        if (photos) music.pause();
+        if (mode === 'main' && resumeMainMusicAfterGarden) { resumeMainMusicAfterGarden = false; playMusic(); }
+      }
+      $('music-toggle').hidden = !musicSource || mode !== 'main';
+      $('photo-hud').hidden = !photos; $('portal-overlay').hidden = !portal;
+      $('figure-name').hidden = mode !== 'main'; $('card-shortcuts').hidden = mode !== 'main';
+      $('orbit-controls').hidden = portal; $('scene-hint').hidden = portal;
+      $('motion-toggle').disabled = portal;
+      $('brand-name').textContent = photos ? 'Jardín de recuerdos' : content.brand || 'Nuestro universo';
+      $('portal-label').textContent = destination === 'main' ? 'Volviendo a nuestro universo' : 'Cruzando hacia los recuerdos';
+      $('photo-galaxy-caption').textContent = (content.fotos || []).some(item => item && safeSource(item.src)) ? 'Toca una fotografía para verla de cerca' : 'Las fotografías aparecerán aquí cuando estén listas';
+      if (photos) $('return-galaxy').focus();
+      if (mode === 'main') returnFocus?.focus();
+    };
+    scene.onPhotoSelect = selectedIndex => scene.focusPhoto(selectedIndex);
+    scene.onPhotoFocusChange = (index, busy) => {
+      const bar = $('photo-focus-controls'), wasHidden = bar.hidden;
+      bar.hidden = index === null;
+      $('scene-area').setAttribute('data-photo-focus', String(index !== null));
+      const photos = (content.fotos || []).filter(photo => photo && safeSource(photo.src));
+      $('photo-focus-count').textContent = index === null ? '' : (index + 1) + ' / ' + photos.length;
+      $('photo-focus-caption').textContent = index === null ? '' : photos[index]?.titulo || 'Fotografía ' + (index + 1);
+      $('photo-previous').setAttribute('aria-disabled', String(busy || photos.length < 2));
+      $('photo-next').setAttribute('aria-disabled', String(busy || photos.length < 2));
+      $('scene-hint').hidden = index !== null;
+      if (index !== null && wasHidden) $('photo-unfocus').focus();
+      if (index === null && scene.mode === 'photos') $('return-galaxy').focus();
+    };
+  }
+  $('return-galaxy').addEventListener('click', () => scene?.leavePhotoGalaxy());
+  $('photo-previous').addEventListener('click', () => scene?.changePhoto(-1));
+  $('photo-next').addEventListener('click', () => scene?.changePhoto(1));
+  $('photo-unfocus').addEventListener('click', () => scene?.leavePhotoFocus());
   $('orbit-left').addEventListener('click', () => scene?.rotate(-.3));
   $('orbit-right').addEventListener('click', () => scene?.rotate(.3));
   $('zoom-in').addEventListener('click', () => scene?.setZoom(.15));
   $('zoom-out').addEventListener('click', () => scene?.setZoom(-.15));
   document.addEventListener('keydown', event => {
     if (dialog.open || !$('start-overlay').hidden) return;
+    if (event.key === 'Escape' && scene?.mode === 'photos') { if (scene.photoFocused) scene.leavePhotoFocus(); else scene.leavePhotoGalaxy(); return; }
+    if (scene?.mode === 'photos' && scene.photoFocused && ['ArrowLeft', 'ArrowRight'].includes(event.key)) { event.preventDefault(); scene.changePhoto(event.key === 'ArrowRight' ? 1 : -1); return; }
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); scene?.rotate(event.key === 'ArrowLeft' ? -.3 : .3); }
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); scene?.tilt(event.key === 'ArrowUp' ? -.15 : .15); }
   });
   $('dialog-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => { if (event.target === dialog) { const r = dialog.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close(); } });
   dialog.addEventListener('close', () => {
-    disposeMedia(); document.body.style.overflow = ''; currentSection = null; items = []; scene?.setSuspended?.(false);
-    scene?.clearFocus?.();
+    disposeMedia(); document.body.style.overflow = ''; currentSection = null; items = []; photoPreview = false;
+    if (openingPortal) { openingPortal = false; return; }
+    scene?.setSuspended?.(false);
+    if (scene?.mode !== 'photos') scene?.clearFocus?.();
     returnFocus?.focus();
     if (resumeMusic) { resumeMusic = false; playMusic(); }
   });
@@ -151,6 +214,12 @@
   reducedMotion.addEventListener('change', event => { scene?.setPaused(event.matches); scene?.setRoses(!event.matches); updateMotion(); });
   updateMotion();
   const musicSource = safeSource(content.musica?.src);
+  const portalSource = safeSource(content.portalAudio?.src);
+  if (portalSource) {
+    portalAudio.src = portalSource; portalAudio.volume = .8;
+    portalAudio.addEventListener('ended', () => scene?.portalAudioFinished?.(true));
+    portalAudio.addEventListener('error', () => scene?.portalAudioFinished?.(false));
+  }
   if (musicSource) {
     music.src = musicSource; music.volume = .45; $('music-toggle').hidden = false;
     if (content.musica.titulo) $('music-toggle').title = content.musica.titulo;
