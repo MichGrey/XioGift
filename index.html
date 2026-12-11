@@ -7,15 +7,16 @@
   <meta name="description" content="Galaxia interactiva de partículas, figuras y recuerdos.">
   <title>Nuestro universo</title>
   <link rel="icon" href="assets/rose.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/styles.css?v=ocho-tarjetas">
+  <link rel="stylesheet" href="css/styles.css?v=ramo-y-ositos">
+  <link rel="stylesheet" href="css/apology.css?v=escucha">
   <script defer src="assets/vendor/three.min.js"></script>
-  <script defer src="js/content.js?v=star-shopping"></script>
+  <script defer src="js/content.js?v=ramo-y-ositos"></script>
   <script defer src="js/shapes.js?v=garden-audio-5"></script>
   <script defer src="js/roses.js?v=garden-audio-5"></script>
   <script defer src="js/portal.js?v=garden-audio-5"></script>
   <script defer src="js/photo-galaxy.js?v=cielo-1"></script>
   <script defer src="js/scene.js?v=ocho-tarjetas"></script>
-  <script defer src="js/app.js?v=ocho-tarjetas"></script>
+  <script defer src="js/app.js?v=escucha"></script>
 </head>
 <body>
   <canvas id="universe" tabindex="0" aria-label="Galaxia 3D. Arrastra para girar; clic derecho o Mayús y arrastre para desplazar; rueda para acercar. Pulsa Tab para explorar las tarjetas."></canvas>
@@ -65,6 +66,11 @@
   <section id="interests-sky" class="interests-sky" aria-labelledby="sky-title" hidden>
     <header class="sky-nav">
       <button class="text-button" id="sky-return" type="button">← Volver a nuestro universo</button>
+      <div class="sky-zoom" role="group" aria-label="Zoom de Tus gustos">
+        <button class="icon-button" id="sky-zoom-out" type="button" aria-label="Reducir zoom">−</button>
+        <output id="sky-zoom-level" aria-label="Nivel de zoom">100%</output>
+        <button class="icon-button" id="sky-zoom-in" type="button" aria-label="Aumentar zoom">+</button>
+      </div>
     </header>
     <div id="sky-field" class="sky-field">
       <h2 id="sky-title" class="sky-title">Viaje por tu mente</h2>
@@ -79,6 +85,35 @@
   <div class="sky-ascent" id="sky-ascent" role="status" hidden>
     <span>Subiendo al cielo</span>
   </div>
+  <dialog id="sky-viewer" class="sky-viewer" aria-label="Vista de imagen">
+    <img id="sky-viewer-image" alt="" draggable="false">
+    <button id="sky-viewer-close" class="icon-button" type="button" aria-label="Cerrar imagen">×</button>
+  </dialog>
+  <dialog id="apology-ocean" aria-labelledby="apology-title">
+    <h2 id="apology-title" class="sr-only">Disculpas</h2>
+    <button class="text-button" id="apology-return" type="button">← Volver al universo</button>
+    <button class="text-button" id="apology-music-toggle" type="button" title="Un Idiota">Reproducir música</button>
+    <div class="apology-stage">
+      <div id="apology-preview">
+        <div class="apology-intro">
+          <p id="apology-prompt" role="status"></p>
+          <span id="apology-countdown" role="timer" aria-label="Tiempo de escucha restante"></span>
+        </div>
+        <button id="apology-envelope" type="button" aria-controls="apology-letter" aria-describedby="apology-prompt" aria-disabled="true">
+          <span class="apology-envelope" aria-hidden="true">
+            <span class="apology-envelope-back"></span>
+            <span class="apology-envelope-sheet"></span>
+            <span class="apology-envelope-pocket"></span>
+            <span class="apology-envelope-flap"><span class="apology-envelope-seal"></span></span>
+          </span>
+          <span class="apology-envelope-label">Abrir el sobre</span>
+        </button>
+      </div>
+      <article id="apology-letter" aria-labelledby="apology-letter-title" tabindex="0" hidden></article>
+    </div>
+    <audio id="apology-sound" src="assets/audio/envelope-opening.wav" preload="none"></audio>
+    <audio id="apology-music" src="assets/audio/un-idiota.mp3" preload="none" loop></audio>
+  </dialog>
   <dialog id="content-dialog" aria-labelledby="dialog-title">
     <div class="dialog-shell">
       <header class="dialog-header"><div><p class="eyebrow" id="dialog-kicker">Nuestro universo</p><h2 id="dialog-title"></h2></div><button class="icon-button close-button" id="dialog-close" type="button" aria-label="Cerrar sección">×</button></header>

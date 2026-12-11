@@ -6,11 +6,24 @@
   const dialog = $('content-dialog'), body = $('dialog-body');
   const controls = $('gallery-controls'), music = $('music');
   const portalAudio = $('portal-audio');
+  const apology = $('apology-ocean'), envelope = $('apology-envelope');
+  const letter = $('apology-letter'), envelopeSound = $('apology-sound');
+  const apologyReturn = $('apology-return');
+  const apologyMusic = $('apology-music'), apologyMusicToggle = $('apology-music-toggle');
+  const apologyPreview = $('apology-preview'), apologyPrompt = $('apology-prompt');
+  const apologyCountdown = $('apology-countdown');
+  const apologyListenSeconds = 10;
+  const apologyListeningPrompt = 'Antes de leer la carta, tomate un momento para escuchar esta canción.';
+  const apologyMusicVolume = .38;
+  let apologyOrigin = null, resumeMusicAfterApology = false;
   const sky = $('interests-sky'), ascent = $('sky-ascent');
   const skyField = $('sky-field'), skyImages = $('sky-images');
   const skyReturn = $('sky-return'), skyDisc = $('sky-disc'), skyAudio = $('sky-audio');
+  const skyViewer = $('sky-viewer'), viewerImage = $('sky-viewer-image'), viewerClose = $('sky-viewer-close');
+  const skyZoomOut = $('sky-zoom-out'), skyZoomIn = $('sky-zoom-in');
+  const minSkyZoom = 70, maxSkyZoom = 120;
   let skyOrigin = null, skyDrag = null, skyDragged = false;
-  let skyYaw = 0, skyPitch = 0;
+  let skyYaw = 0, skyPitch = 0, skyZoom = 100, viewerOrigin = null;
   let resumeMainMusicAfterGarden = false, resumeMainMusicAfterSky = false;
   const sections = {
     gustos: { title: 'Tus gustos', symbol: '✧', empty: 'Tus gustos', detail: 'Las imágenes estarán aquí.' },
@@ -54,6 +67,102 @@
     resumeMusic = true;
     music.pause();
   }
+  function openApology(trigger, message) {
+    if (apology.open) return;
+    const title = textElement('h3', message.titulo || 'Disculpas');
+    title.id = 'apology-letter-title';
+    letter.replaceChildren(title, ...message.texto.split(/\n\s*\n/).map(paragraph => textElement('p', paragraph)));
+    apologyOrigin = trigger || document.activeElement;
+    resumeMusicAfterApology = !music.paused;
+    if (resumeMusicAfterApology) music.pause();
+    apology.dataset.motion = scene?.paused ? 'paused' : 'playing';
+    envelopeSound.preload = 'auto';
+    apologyPrompt.textContent = apologyListeningPrompt;
+    apologyCountdown.textContent = '0:' + apologyListenSeconds;
+    apologyCountdown.hidden = false;
+    envelope.setAttribute('aria-disabled', 'true');
+    apologyMusic.currentTime = 0;
+    apology.showModal();
+    scene?.setSuspended?.(true);
+    envelope.focus({ preventScroll: true });
+    restoreApologyMusicVolume();
+    playApologyMusic();
+  }
+  function unlockApologyEnvelope(message = 'Ya podés abrir el sobre.') {
+    if (!apology.open || apologyCountdown.hidden) return;
+    apologyCountdown.hidden = true;
+    envelope.removeAttribute('aria-disabled');
+    apologyPrompt.textContent = message;
+  }
+  apologyMusic.addEventListener('timeupdate', () => {
+    if (!apology.open || apologyCountdown.hidden) return;
+    const remaining = Math.ceil(apologyListenSeconds - apologyMusic.currentTime);
+    if (remaining <= 0) unlockApologyEnvelope();
+    else {
+      const display = '0:' + String(remaining).padStart(2, '0');
+      if (apologyCountdown.textContent !== display) apologyCountdown.textContent = display;
+    }
+  });
+  function updateApologyMusicToggle() {
+    apologyMusicToggle.textContent = apologyMusic.paused ? 'Reproducir música' : 'Pausar música';
+  }
+  function allowApologyWithoutMusic() {
+    unlockApologyEnvelope('La canción no se pudo reproducir. Ya podés abrir el sobre.');
+  }
+  function playApologyMusic(fromButton = false) {
+    apologyMusic.play().catch(error => {
+      if (!apology.open || error.name === 'AbortError') return;
+      updateApologyMusicToggle();
+      if (error.name === 'NotAllowedError' && !fromButton) {
+        if (!apologyCountdown.hidden) apologyPrompt.textContent = 'Tocá «Reproducir música» para empezar la cuenta.';
+      } else allowApologyWithoutMusic();
+    });
+  }
+  function restoreApologyMusicVolume() {
+    apologyMusic.volume = apologyMusicVolume;
+  }
+  for (const event of ['play', 'pause', 'error']) apologyMusic.addEventListener(event, updateApologyMusicToggle);
+  apologyMusic.addEventListener('error', allowApologyWithoutMusic);
+  apologyMusic.addEventListener('playing', () => {
+    if (apology.open && !apologyCountdown.hidden) apologyPrompt.textContent = apologyListeningPrompt;
+  });
+  for (const event of ['ended', 'error']) envelopeSound.addEventListener(event, restoreApologyMusicVolume);
+  apologyMusicToggle.addEventListener('click', () => {
+    if (apologyMusic.paused) playApologyMusic(true);
+    else apologyMusic.pause();
+  });
+  function revealApologyLetter() {
+    apologyPreview.hidden = true;
+    letter.hidden = false;
+    letter.scrollTop = 0;
+    letter.focus({ preventScroll: true });
+  }
+  envelope.addEventListener('click', () => {
+    if (!apology.open || !apologyCountdown.hidden || apology.dataset.opening === 'true') return;
+    apology.dataset.opening = 'true';
+    envelope.setAttribute('aria-disabled', 'true');
+    envelopeSound.currentTime = 0;
+    apologyMusic.volume = .12;
+    envelopeSound.play().catch(restoreApologyMusicVolume);
+    if (reducedMotion.matches || apology.dataset.motion === 'paused') revealApologyLetter();
+  });
+  envelope.addEventListener('animationend', event => {
+    if (event.animationName === 'apology-envelope-depart' && apology.open) revealApologyLetter();
+  });
+  apologyReturn.addEventListener('click', () => apology.close());
+  apology.addEventListener('close', () => {
+    letter.hidden = true;
+    apologyPreview.hidden = false;
+    delete apology.dataset.opening;
+    envelopeSound.pause();
+    apologyMusic.pause();
+    restoreApologyMusicVolume();
+    scene?.setSuspended?.(false);
+    scene?.clearFocus?.();
+    apologyOrigin?.focus({ preventScroll: true });
+    if (resumeMusicAfterApology) playMusic();
+    resumeMusicAfterApology = false;
+  });
   function createAudio(source, label) {
     const audio = document.createElement('audio');
     audio.controls = true;
@@ -101,8 +210,10 @@
     const sinYaw = Math.sin(skyYaw), cosYaw = Math.cos(skyYaw);
     const sinPitch = Math.sin(skyPitch), cosPitch = Math.cos(skyPitch);
     const depth = Math.min(halfWidth, halfHeight) * .8;
+    const zoom = skyZoom / 100;
+    const spread = 1 + (zoom - 1) * .55;
     for (const photo of skyImages.children) {
-      if (!skyYaw && !skyPitch) {
+      if (!skyYaw && !skyPitch && skyZoom === 100) {
         photo.style.transform = '';
         photo.style.zIndex = '';
         continue;
@@ -114,8 +225,10 @@
       const yawDepth = z * cosYaw - x * sinYaw;
       const rotatedY = y * cosPitch - yawDepth * sinPitch;
       const rotatedZ = y * sinPitch + yawDepth * cosPitch;
-      const scale = Math.max(.65, Math.min(1.22, 1 + (rotatedZ - z) / (halfWidth * 3)));
-      photo.style.transform = `translate(${rotatedX - x}px, ${rotatedY - y}px) scale(${scale})`;
+      const scale = zoom * Math.max(.65, Math.min(1.22, 1 + (rotatedZ - z) / (halfWidth * 3)));
+      const horizontalLimit = Math.max(0, halfWidth - (photo.offsetWidth || 0) * scale / 2 - 3);
+      const projectedX = Math.max(-horizontalLimit, Math.min(horizontalLimit, rotatedX * spread));
+      photo.style.transform = `translate(${projectedX - x}px, ${rotatedY * spread - y}px) scale(${scale})`;
       photo.style.zIndex = String(Math.round(rotatedZ));
     }
   }
@@ -124,6 +237,21 @@
     skyPitch = Math.max(-.52, Math.min(.52, skyPitch + pitch));
     projectSkyImages();
   }
+  function setSkyZoom(percentage) {
+    skyZoom = Math.max(minSkyZoom, Math.min(maxSkyZoom, percentage));
+    $('sky-zoom-level').textContent = skyZoom + '%';
+    skyZoomOut.disabled = skyZoom === minSkyZoom;
+    skyZoomIn.disabled = skyZoom === maxSkyZoom;
+    projectSkyImages();
+  }
+  skyZoomOut.addEventListener('click', () => setSkyZoom(skyZoom - 10));
+  skyZoomIn.addEventListener('click', () => setSkyZoom(skyZoom + 10));
+  viewerClose.addEventListener('click', () => skyViewer.close());
+  skyViewer.addEventListener('close', () => {
+    viewerImage.removeAttribute('src');
+    viewerOrigin?.focus({ preventScroll: true });
+    viewerOrigin = null;
+  });
   skyField.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0) return;
     skyDragged = false;
@@ -168,16 +296,12 @@
         button.append(photo, textElement('span', item.titulo));
         button.addEventListener('click', event => {
           if (skyDragged && event.detail > 0) return;
-          disposeMedia();
-          returnFocus = button;
-          controls.hidden = true;
-          const fullPhoto = document.createElement('img');
-          fullPhoto.src = source;
-          fullPhoto.alt = item.descripcion || item.titulo;
-          const figure = textElement('figure', '', 'media-frame sky-photo');
-          figure.append(fullPhoto);
-          body.append(figure);
-          showDialog(item.titulo);
+          viewerOrigin = button;
+          skyViewer.setAttribute('aria-label', item.titulo);
+          viewerImage.src = source;
+          viewerImage.alt = item.descripcion || item.titulo;
+          skyViewer.showModal();
+          viewerClose.focus();
         });
         skyImages.append(button);
       }
@@ -189,6 +313,7 @@
     scene?.setSuspended?.(true);
     sky.hidden = false;
     sky.scrollTop = 0;
+    setSkyZoom(100);
     sky.inert = !reducedMotion.matches;
     if (reducedMotion.matches) finishAscent();
     else ascent.hidden = false;
@@ -306,7 +431,10 @@
   function requestOpen(name, trigger) {
     // Inicia el portal en el mismo gesto que autoriza reproducir la canción.
     if (name === 'gustos' && content.gustos?.length) { openSky(trigger); return; }
-    const show = () => openSection(name, trigger);
+    const message = name === 'detalles' && Array.isArray(content.detalles)
+      ? content.detalles.find(item => typeof item?.texto === 'string' && item.texto.trim())
+      : null;
+    const show = () => message ? openApology(trigger, message) : openSection(name, trigger);
     if (scene?.focusCard) scene.focusCard(name, show);
     else show();
   }
@@ -366,7 +494,7 @@
   $('zoom-in').addEventListener('click', () => scene?.setZoom(.15));
   $('zoom-out').addEventListener('click', () => scene?.setZoom(-.15));
   document.addEventListener('keydown', event => {
-    if (dialog.open || !$('start-overlay').hidden) return;
+    if (dialog.open || apology.open || skyViewer.open || !$('start-overlay').hidden) return;
     if (!sky.hidden) {
       if (event.key === 'Escape') leaveSky();
       if (!sky.inert && event.key.startsWith('Arrow')) {

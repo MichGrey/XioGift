@@ -58,10 +58,14 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
 }
 .sky-nav {
   position: sticky;
-  z-index: 2;
+  z-index: 4;
   top: 0;
   padding: 20px clamp(16px, 4vw, 52px) 8px;
   pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 .sky-nav button {
   pointer-events: auto;
@@ -69,12 +73,39 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
   padding-inline: 16px;
   color: #e5effd;
   border-color: #b3d5fa4f;
-  background: #0d1d37de;
+  background: #0d1d37;
+}
+.sky-zoom {
+  display: flex;
+  align-items: center;
+  flex: none;
+  border: 1px solid #b3d5fa4f;
+  border-radius: 40px;
+  padding: 2px;
+  color: #e5effd;
+  background: #0d1d37;
+  pointer-events: auto;
+}
+.sky-zoom button {
+  padding: 0;
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  background: transparent;
+  border: 0;
+}
+.sky-zoom button:hover { background: #395777; }
+.sky-zoom button:disabled { opacity: .42; cursor: default; background: transparent; }
+.sky-zoom output {
+  min-width: 42px;
+  font-size: 12px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .sky-field {
   position: relative;
   max-width: 1280px;
-  min-height: max(630px, calc(100svh - 82px));
+  min-height: max(700px, calc(100svh - 82px));
   margin: 0 auto;
   cursor: grab;
   touch-action: pan-y;
@@ -100,7 +131,7 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
   pointer-events: none;
 }
 .sky-disc.record-disc {
-  top: 62%;
+  top: 60%;
   z-index: 3;
   width: clamp(92px, 11vw, 144px);
   padding: 0;
@@ -159,15 +190,16 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
   display: block;
   width: var(--size, 88%);
   aspect-ratio: 1;
+  padding: clamp(6px, .9vw, 12px);
   border-radius: 47% 53% 51% 49% / 51% 47% 53% 49%;
-  object-fit: cover;
-  object-position: center var(--crop, 50%);
+  object-fit: contain;
+  background: #edf6ff;
   border: 1px solid #e2eaff9e;
   box-shadow: 0 0 22px #eef8ff95, 0 8px 22px #254a774d;
   transition: scale .25s ease, box-shadow .25s ease;
 }
 .sky-image:hover img {
-  scale: 1.07;
+  scale: 1.04;
   box-shadow: 0 0 34px #eef8ffd0, 0 8px 26px #254a7766;
 }
 .sky-image span { font: 16px/1.2 var(--serif); }
@@ -181,15 +213,58 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
   color: #294265;
   pointer-events: none;
 }
-.sky-image:nth-child(1) { --x: 35%; --y: 12%; --size: 80%; --crop: 65%; }
+.sky-image:nth-child(1) { --x: 35%; --y: 12%; --size: 80%; }
 .sky-image:nth-child(2) { --x: 65%; --y: 14%; --size: 87%; }
 .sky-image:nth-child(3) { --x: 17%; --y: 32%; }
 .sky-image:nth-child(4) { --x: 83%; --y: 34%; --size: 94%; }
-.sky-image:nth-child(5) { --x: 22%; --y: 64%; --size: 96%; --crop: 25%; }
-.sky-image:nth-child(6) { --x: 79%; --y: 64%; --size: 84%; --crop: 27%; }
-.sky-image:nth-child(7) { --x: 38%; --y: 82%; --size: 70%; }
-.sky-image:nth-child(8) { --x: 63%; --y: 84%; --size: 82%; }
-.sky-photo img { max-height: 64svh; }
+.sky-image:nth-child(5) { --x: 22%; --y: 64%; --size: 96%; }
+.sky-image:nth-child(6) { --x: 79%; --y: 64%; --size: 84%; }
+.sky-image:nth-child(7) { --x: 17%; --y: 89%; --size: 70%; }
+.sky-image:nth-child(8) { --x: 83%; --y: 89%; --size: 82%; }
+.sky-image:is(:nth-child(9), :nth-child(10)) {
+  --y: 86%;
+  --size: 96%;
+  width: clamp(148px, 16vw, 204px);
+}
+.sky-image:nth-child(9) { --x: 37%; }
+.sky-image:nth-child(10) { --x: 63%; }
+.sky-image:nth-child(11) { --x: 50%; --y: 24%; }
+.sky-image:is(:nth-child(9), :nth-child(10)) img {
+  padding: clamp(12px, 1.6vw, 22px);
+  background: #fff;
+}
+.sky-viewer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #080d17;
+  box-shadow: none;
+  overflow: hidden;
+}
+.sky-viewer img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+#sky-viewer-close {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  color: #fff;
+  background: #0d1d37ed;
+  border-color: #b3d5fa88;
+  font-size: 27px;
+}
 .sky-ascent {
   --ascent-duration: 4.6s;
   position: fixed;
@@ -243,19 +318,23 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
   to { transform: translateY(66%) scale(1.45); }
 }
 @media (max-width: 620px) {
-  .sky-field { min-height: 980px; }
-  .sky-title { top: 5%; width: 90%; font-size: clamp(25px, 7.8vw, 38px); }
-  .sky-disc.record-disc { top: 15%; width: 92px; }
+  .sky-field { min-height: 1320px; }
+  .sky-title { top: 3.75%; width: 90%; font-size: clamp(25px, 7.8vw, 38px); }
+  .sky-disc.record-disc { top: 11.15%; width: 92px; }
   .sky-hint { bottom: 20px; left: 0; right: 0; text-align: center; }
   .sky-image { width: clamp(107px, 35vw, 162px); }
-  .sky-image:nth-child(1) { --x: 27%; --y: 29%; }
-  .sky-image:nth-child(2) { --x: 73%; --y: 31%; }
-  .sky-image:nth-child(3) { --x: 23%; --y: 47%; }
-  .sky-image:nth-child(4) { --x: 76%; --y: 49%; }
-  .sky-image:nth-child(5) { --x: 29%; --y: 65%; }
-  .sky-image:nth-child(6) { --x: 74%; --y: 67%; }
-  .sky-image:nth-child(7) { --x: 24%; --y: 83%; }
-  .sky-image:nth-child(8) { --x: 75%; --y: 85%; }
+  .sky-image:nth-child(1) { --x: 27%; --y: 21.8%; }
+  .sky-image:nth-child(2) { --x: 73%; --y: 23.1%; }
+  .sky-image:nth-child(3) { --x: 23%; --y: 34.8%; }
+  .sky-image:nth-child(4) { --x: 76%; --y: 36.6%; }
+  .sky-image:nth-child(5) { --x: 29%; --y: 48.4%; }
+  .sky-image:nth-child(6) { --x: 74%; --y: 49.7%; }
+  .sky-image:nth-child(7) { --x: 24%; --y: 61.9%; }
+  .sky-image:nth-child(8) { --x: 75%; --y: 63.2%; }
+  .sky-image:is(:nth-child(9), :nth-child(10)) { --y: 76.7%; width: clamp(138px, 41vw, 196px); }
+  .sky-image:nth-child(9) { --x: 26%; }
+  .sky-image:nth-child(10) { --x: 74%; }
+  .sky-image:nth-child(11) { --y: 91%; }
   .sky-image span { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {

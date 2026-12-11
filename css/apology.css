@@ -1,0 +1,258 @@
+#apology-ocean {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  color: #eef4ff;
+  background: #101820 url('../assets/decor/apology-ocean.jpg?v=costa-lluvia') center / cover no-repeat;
+}
+
+#apology-return,
+#apology-music-toggle {
+  position: absolute;
+  z-index: 1;
+  top: max(16px, env(safe-area-inset-top));
+  min-height: 44px;
+  padding-inline: clamp(10px, 3vw, 17px);
+  border-color: #afc9e167;
+  background: #071424d9;
+}
+
+#apology-return { left: max(16px, env(safe-area-inset-left)); }
+#apology-music-toggle { right: max(16px, env(safe-area-inset-right)); }
+#apology-return:hover, #apology-music-toggle:hover { background: #152c43; }
+
+.apology-stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  height: 100%;
+  padding: 66px 16px 20px;
+}
+
+#apology-preview {
+  display: grid;
+  justify-items: center;
+  gap: clamp(10px, 3vh, 22px);
+}
+
+.apology-intro {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 10px;
+  min-height: 92px;
+  text-align: center;
+}
+
+#apology-prompt {
+  max-width: 33ch;
+  margin: 0;
+  color: #f5eee5;
+  font: clamp(17px, 4.8vw, 22px)/1.35 var(--serif);
+  text-shadow: 0 2px 8px #05090f;
+}
+
+#apology-countdown {
+  padding: 3px 11px;
+  border: 1px solid #afc9e167;
+  border-radius: 15px;
+  background: #071424d9;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+#apology-envelope {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.apology-envelope {
+  --paper-grain: url('../assets/decor/envelope-paper-grain.png');
+  position: relative;
+  display: block;
+  width: clamp(176px, 61vw, 330px);
+  aspect-ratio: 1.58;
+  perspective: 1050px;
+  filter: drop-shadow(0 8px 10px #030910aa) drop-shadow(0 23px 32px #03091080);
+  animation: apology-float 5s ease-in-out infinite;
+}
+
+.apology-envelope-back,
+.apology-envelope-pocket,
+.apology-envelope-flap {
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+}
+
+.apology-envelope-back {
+  background: var(--paper-grain), linear-gradient(152deg, #ae8e6b, #c3a17a 48%, #8f6a50);
+  box-shadow: inset 0 0 17px #6c483962;
+}
+
+.apology-envelope-sheet {
+  position: absolute;
+  z-index: 1;
+  inset: 8% 8% 5%;
+  border-radius: 3px;
+  background: var(--paper-grain), linear-gradient(135deg, #fff9eb, #f3e2c7);
+  box-shadow: 0 3px 21px #54341f65;
+}
+
+.apology-envelope-pocket {
+  z-index: 2;
+  overflow: hidden;
+  background: var(--paper-grain), linear-gradient(112deg, #f2e1c6, #e4cba9 24%, #d5b58e 55%, #ebd4b3 82%, #d8bc96);
+  clip-path: polygon(0 0, 50% 61%, 100% 0, 100% 100%, 0 100%);
+}
+
+.apology-envelope-pocket::before,
+.apology-envelope-pocket::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 100%, 46% 51%, 50% 49%, 54% 51%, 100% 100%);
+}
+
+.apology-envelope-pocket::before {
+  background: #7e593f9e;
+  transform: translateY(-2px);
+}
+
+.apology-envelope-pocket::after {
+  background: var(--paper-grain), linear-gradient(155deg, #f8ead4 49%, #e7ceb0 81%, #d4b48b);
+  box-shadow: inset 0 -1px #936f4b8c, inset 0 -3px 6px #b8956c5c;
+}
+
+.apology-envelope-flap {
+  z-index: 3;
+  transform-origin: center top;
+  filter: drop-shadow(0 2px 1px #75513982) drop-shadow(0 4px 5px #62443052);
+}
+
+.apology-envelope-flap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--paper-grain), linear-gradient(151deg, #fbf1de, #f3e1c5 25%, #e6ccaa 58%, #d2ad80 79%);
+  clip-path: polygon(0 0, 100% 0, 100% 3%, 56% 63%, 52% 66%, 48% 66%, 44% 63%, 0 3%);
+  box-shadow: inset 0 1px #fff9eddd, inset 0 5px 10px #fffbeb72;
+}
+
+.apology-envelope-seal {
+  position: absolute;
+  inset: 58% auto auto 50%;
+  translate: -50%;
+  transform: translateY(-50%) rotate(-9deg);
+  width: 19%;
+  aspect-ratio: 1;
+  background: url('../assets/decor/envelope-wax-seal.png') center / contain no-repeat;
+  filter: drop-shadow(0 2px 2px #51292182) drop-shadow(0 4px 3px #51292150);
+}
+
+.apology-envelope-label {
+  padding: 8px 16px;
+  border: 1px solid #afc9e167;
+  border-radius: 22px;
+  background: #071424d9;
+  font-size: 14px;
+}
+
+#apology-envelope[aria-disabled="true"] { cursor: default; }
+#apology-envelope[aria-disabled="true"] .apology-envelope-label { color: #b8c6d5; }
+#apology-envelope:not([aria-disabled="true"]):hover .apology-envelope-label { background: #152c43; }
+#apology-envelope:focus-visible { outline: none; }
+#apology-envelope:focus-visible .apology-envelope-label {
+  outline: 2px solid #a9ccf4;
+  outline-offset: 4px;
+}
+
+#apology-ocean[data-opening="true"] #apology-envelope {
+  animation: apology-envelope-depart 1s ease both;
+}
+
+#apology-ocean[data-opening="true"] .apology-envelope { animation-play-state: paused; }
+#apology-ocean[data-opening="true"] .apology-envelope-flap { animation: apology-flap .43s ease-in-out both; }
+#apology-ocean[data-opening="true"] .apology-envelope-sheet { animation: apology-sheet .55s .25s ease both; }
+
+#apology-letter {
+  width: min(100%, 610px);
+  max-height: min(65vh, 100%);
+  max-height: min(65svh, 100%);
+  padding: clamp(24px, 5vw, 58px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #ac8364 #f1e0c6;
+  scrollbar-gutter: stable;
+  border: 1px solid #e8cba5;
+  border-radius: 4px;
+  background: linear-gradient(120deg, #fcf2df, #f1e0c6);
+  color: #3e2c29;
+  box-shadow: 0 22px 75px #0008;
+  font: clamp(17px, 2.7vw, 21px)/1.72 Georgia, serif;
+  animation: apology-letter-arrive .5s ease-out both;
+}
+
+#apology-letter:focus-visible { outline: 2px solid #a9ccf4; outline-offset: 4px; }
+
+#apology-letter h3 {
+  margin: 0 0 .8em;
+  color: #713a44;
+  font: italic 400 clamp(36px, 7vw, 55px)/1.1 var(--serif);
+  letter-spacing: -.035em;
+}
+
+#apology-letter p { margin: 0 0 1.15em; }
+#apology-letter p:last-child { margin-bottom: 0; }
+
+@keyframes apology-float {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-14px) rotate(1.4deg); }
+}
+
+@keyframes apology-flap {
+  0% { transform: rotateX(0); }
+  49% { z-index: 3; }
+  50%, 100% { z-index: 0; }
+  100% { transform: rotateX(175deg); }
+}
+
+@keyframes apology-sheet {
+  to { transform: translateY(-72%) rotate(-4deg); }
+}
+
+@keyframes apology-envelope-depart {
+  68% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes apology-letter-arrive {
+  from { opacity: 0; transform: translateY(20px); }
+}
+
+#apology-ocean[data-motion="paused"] :is(.apology-envelope, #apology-letter) { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .apology-envelope, #apology-letter { animation: none; }
+}
+
+@media (max-height: 480px) {
+  .apology-envelope { width: clamp(155px, 48vh, 230px); }
+  #apology-envelope { gap: 10px; padding-block: 0; }
+  .apology-intro { gap: 5px; min-height: 70px; }
+  #apology-prompt { font-size: 17px; }
+}
