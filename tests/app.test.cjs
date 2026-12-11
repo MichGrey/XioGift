@@ -30,8 +30,10 @@ function setup(content, withScene = false, viewport = {}) {
     load() { this.loads = (this.loads || 0) + 1; }
   }
   const ids = Object.fromEntries([...fs.readFileSync(path.join(root, 'index.html'), 'utf8').matchAll(/id="([^"]+)"/g)].map(x => [x[1], new Element()]));
+  ids['interests-sky'].hidden = true;
+  ids['sky-ascent'].hidden = true;
   ids.music.tagName = 'AUDIO';
-  const buttons = ['historia', 'palabras', 'fotos', 'videos', 'poemas', 'motivos', 'planes', 'detalles'].map(name => { const el = new Element('button'); el.dataset.section = name; return el; });
+  const buttons = ['historia', 'palabras', 'fotos', 'videos', 'poemas', 'motivos', 'detalles', 'gustos'].map(name => { const el = new Element('button'); el.dataset.section = name; return el; });
   document = { body: new Element('body'), baseURI: 'http://localhost/', activeElement: buttons[0], hidden: false,
     getElementById: id => ids[id], querySelectorAll: () => buttons, createElement: tag => new Element(tag), listeners: {},
     addEventListener(name, callback) { this.listeners[name] = callback; }, removeEventListener() {} };
@@ -55,26 +57,95 @@ function setup(content, withScene = false, viewport = {}) {
 }
 const empty = () => ({ historia: [], palabras: [], fotos: [], videos: [], musica: null });
 
-test('La base conserva las secciones vacías y solo la canción de fondo autorizada', () => {
+test('Las cartas, recuerdos y dedicatoria quedan pendientes de su contenido personal', () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
   for (const key of ['historia', 'palabras', 'poemas', 'motivos', 'planes', 'detalles', 'fotos', 'videos']) assert.equal(context.window.SITE_CONTENT[key].length, 0);
-  assert.equal(context.window.SITE_CONTENT.musica.src, 'assets/audio/junior-h-piensalo.mp3');
+  assert.equal(context.window.SITE_CONTENT.musica.src, 'assets/audio/lil-peep-star-shopping.mp3');
   assert.ok(fs.statSync(path.join(root, context.window.SITE_CONTENT.musica.src)).size > 0);
-  const audioFiles = fs.readdirSync(path.join(root, 'assets/audio')).filter(file => file !== '.gitkeep');
-  assert.deepEqual(audioFiles.sort(), ['junior-h-piensalo.mp3', 'kirby-portal.mp3']);
   assert.equal(context.window.SITE_CONTENT.portalAudio.src, 'assets/audio/kirby-portal.mp3');
+  assert.equal(context.window.SITE_CONTENT.audioDedicatoria, null);
   for (const folder of ['images', 'videos']) {
     const files = fs.readdirSync(path.join(root, 'assets', folder), { recursive: true });
     assert.ok(!files.some(file => /\.(mp3|mp4|m4a|jpe?g|png|webp)$/i.test(file)));
   }
+});
+test('El portal de ascenso abre Tus gustos y cambia de canción sin perder la posición de la música anterior', async () => {
+  const context = vm.createContext({ window: {} });
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
+  const content = context.window.SITE_CONTENT;
+  const { ids, buttons } = setup(content);
+  const shortcut = name => buttons.find(button => button.dataset.section === name);
+  await ids['enter-button'].emit('click');
+  ids.music.currentTime = 27.5;
+  await shortcut('gustos').emit('click');
+  assert.equal(ids['sky-ascent'].hidden, false);
+  assert.equal(ids['scene-area'].inert, true);
+  const skyAudio = ids['sky-audio'], skyDisc = ids['sky-disc'];
+  assert.equal(skyAudio.src, content.disco.src);
+  assert.equal(ids['sky-disc-cover'].src, content.disco.portada);
+  assert.ok(fs.statSync(path.join(root, skyAudio.src)).size > 0);
+  assert.equal(skyAudio.paused, false);
+  assert.equal(ids.music.paused, true);
+  await skyAudio.emit('playing');
+  assert.equal(skyDisc.attrs['data-playing'], 'true');
+  await ids['sky-ascent'].emit('animationend');
+  assert.equal(ids['interests-sky'].hidden, false);
+  assert.equal(ids['interests-sky'].inert, false);
+  const images = ids['sky-images'].children;
+  assert.equal(images.length, 8);
+  assert.deepEqual(images.slice(0, 2).map(photo => photo.children[1].textContent), ['Alice in Borderland', 'Coraline']);
+  for (const photo of images) assert.ok(fs.existsSync(path.join(root, photo.children[0].src)));
+  const field = ids['sky-field'];
+  field.clientWidth = 1000; field.clientHeight = 700;
+  images[0].offsetLeft = 350; images[0].offsetTop = 84;
+  await field.emit('pointerdown', { isPrimary: true, button: 0, pointerId: 1, clientX: 200, clientY: 180 });
+  await field.emit('pointermove', { pointerId: 1, clientX: 282, clientY: 212 });
+  await field.emit('pointerup', { pointerId: 1 });
+  assert.match(images[0].style.transform, /^translate\(.*\) scale\(/);
+  await images[0].emit('click', { detail: 1 });
+  assert.notEqual(ids['content-dialog'].open, true, 'Terminar de arrastrar no abre la imagen');
+  await images[0].emit('click');
+  assert.equal(ids['dialog-title'].textContent, 'Alice in Borderland');
+  await ids['dialog-close'].emit('click');
+  assert.equal(ids['interests-sky'].hidden, false);
+  assert.equal(skyAudio.paused, false, 'Ver una foto no interrumpe la canción');
+  skyAudio.currentTime = 14;
+  await skyDisc.emit('click');
+  assert.equal(skyAudio.paused, true);
+  assert.equal(skyDisc.attrs['data-playing'], 'false');
+  assert.equal(skyDisc.attrs['aria-label'], 'Reproducir canción');
+  assert.equal(ids.music.paused, true);
+  await skyDisc.emit('click');
+  assert.equal(skyAudio.paused, false);
+  assert.equal(skyAudio.currentTime, 14);
+  await ids['sky-return'].emit('click');
+  assert.equal(ids['interests-sky'].hidden, true);
+  assert.equal(ids['scene-area'].inert, false);
+  assert.equal(skyAudio.paused, true);
+  assert.equal(ids.music.paused, false);
+  assert.equal(ids.music.currentTime, 27.5);
+
+  ids.music.pause();
+  await shortcut('gustos').emit('click');
+  assert.equal(skyAudio.currentTime, 0);
+  await ids['sky-return'].emit('click');
+  assert.equal(ids.music.paused, true, 'La música que ya estaba pausada sigue pausada');
+});
+test('El disco muestra un error si el MP3 no se puede reproducir', async () => {
+  const content = { ...empty(), gustos: [[{ titulo: 'Kirby', src: 'kirby.jpg' }]], disco: { src: 'right-here.mp3' } };
+  const { ids, buttons } = setup(content);
+  ids['sky-audio'].play = async () => { throw Error('Archivo ausente'); };
+  await buttons.find(button => button.dataset.section === 'gustos').emit('click');
+  await new Promise(setImmediate);
+  assert.equal(ids.status.textContent, 'No se pudo reproducir la canción.');
 });
 test('La canción empieza al entrar al universo y se puede pausar o reanudar', async () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
   const { ids } = setup(context.window.SITE_CONTENT);
   assert.equal(ids.music.paused, true, 'No reproduce sin una interacción del usuario');
-  assert.equal(ids.music.src, 'assets/audio/junior-h-piensalo.mp3');
+  assert.equal(ids.music.src, 'assets/audio/lil-peep-star-shopping.mp3');
   assert.equal(ids['music-toggle'].hidden, false);
   ids['enter-button'].emit('click'); await Promise.resolve();
   assert.equal(ids.music.paused, false);
@@ -222,7 +293,9 @@ test('El enfoque viaja por fuera del centro, orienta la tarjeta y restaura la vi
   const step = () => { const [id, fn] = frames.entries().next().value; frames.delete(id); time += 40; fn(time); };
   ids['enter-button'].emit('click'); step();
   const saved = rendered.camera.position.clone();
-  const cards = rendered.scene.children.find(object => object.isGroup && object.children.length === 8);
+  const cards = rendered.scene.getObjectByName('UniverseCards');
+  assert.equal(cards.children.length, 8);
+  assert.ok(!cards.children.some(card => card.userData.section === 'disco'));
   assert.ok(cards.children.every(card => Math.abs(Math.hypot(card.position.x, card.position.z) - 14) < .001));
   const selected = cards.children[4]; let completed = false;
   assert.equal(window.Universe.focusCard(selected.userData.section, () => { completed = true; }), true);
@@ -244,13 +317,22 @@ test('Tocar una tarjeta con el raycaster inicia el zoom antes de abrir su conten
   let time = 100;
   const step = () => { const [id, fn] = frames.entries().next().value; frames.delete(id); time += 40; fn(time); };
   ids['enter-button'].emit('click'); step();
-  const card = rendered.scene.children.find(object => object.isGroup && object.children.length === 8).children[0];
+  const card = rendered.scene.children.find(object => object.isGroup && object.children[0]?.userData.section === 'gustos').children[0];
   const point = card.position.clone().project(rendered.camera);
   const event = { button: 0, pointerId: 1, clientX: (point.x + 1) * 700, clientY: (1 - point.y) * 450 };
+  const halo = card.children[0];
+  const idleGlow = halo.material.opacity;
+  ids.universe.emit('pointermove', { ...event, pointerType: 'mouse' }); step();
+  assert.equal(ids.universe.style.cursor, 'pointer');
+  assert.ok(halo.material.opacity > idleGlow);
+  assert.ok(card.scale.x > 1);
+  ids.universe.emit('pointerleave'); step();
+  assert.equal(ids.universe.style.cursor, '');
+  assert.equal(card.scale.x, 1);
   ids.universe.emit('pointerdown', event); ids.universe.emit('pointerup', event);
   assert.notEqual(ids['content-dialog'].open, true);
   for (let i = 0; i < 30 && frames.size; i++) step();
-  assert.equal(ids['content-dialog'].open, true); assert.equal(ids['dialog-title'].textContent, 'El comienzo');
+  assert.equal(ids['content-dialog'].open, true); assert.equal(ids['dialog-title'].textContent, 'Tus gustos');
   window.Universe.destroy();
 });
 test('Las rosas forman parte del mundo 3D con profundidad y proporción exacta 60/40', () => {
@@ -292,7 +374,7 @@ test('El ciclo contiene corazón morado, rosa roja, fresa y oso café intenso', 
   assert.ok(!html.includes('roses-toggle') && !html.includes('roses-canvas'), 'Sin botón ni capa de lluvia sobre la pantalla');
 });
 test('El portal lleva al jardín y la canción se pausa allí y retoma al regresar', async () => {
-  const content = empty(); content.musica = { src: 'assets/audio/junior-h-piensalo.mp3' };
+  const content = empty(); content.musica = { src: 'assets/audio/lil-peep-star-shopping.mp3' };
   const { window, frames, ids, buttons, rendered } = setup(content, true);
   let time = 100;
   const step = () => { const entry = frames.entries().next().value; if (!entry) return; const [id, fn] = entry; frames.delete(id); time += 40; fn(time); };
@@ -308,7 +390,7 @@ test('El portal lleva al jardín y la canción se pausa allí y retoma al regres
   assert.equal(window.Universe.enterPhotoGalaxy(), false, 'Evita viajes duplicados');
   advance(90);
   assert.equal(window.Universe.mode, 'photos'); assert.equal(ids['photo-hud'].hidden, false);
-  assert.equal(rendered.scene.name, 'PhotoGalaxy'); assert.ok(rendered.scene.getObjectByName('RoseGardenSky'));
+  assert.equal(rendered.scene.name, 'PhotoGalaxy'); assert.equal(ids.universe.attrs['data-world'], 'photos');
   assert.equal(rendered.scene.getObjectByName('RoseGarden3D'), undefined);
   const photos = rendered.scene.getObjectByName('FloatingPhotos'); assert.equal(photos.children.length, 8);
   assert.ok(photos.children.every(photo => photo.userData.photoIndex === null), 'Marcos vacíos sin inventar fotografías');
@@ -377,7 +459,12 @@ test('El jardín es únicamente una imagen de fondo y la galaxia principal conse
   assert.equal(rendered.scene.getObjectByName('RoseGarden3D'), undefined, 'La galaxia principal conserva su escenario');
   window.Universe.enterPhotoGalaxy(); for (let i = 0; i < 90; i++) step();
   assert.equal(rendered.scene.getObjectByName('RoseGarden3D'), undefined);
-  assert.ok(rendered.scene.getObjectByName('RoseGardenSky').isMesh);
+  assert.equal(rendered.scene.background, null);
+  assert.equal(ids.universe.attrs['data-world'], 'photos');
+  const css = fs.readFileSync(path.join(root, 'css/styles.css'), 'utf8');
+  assert.match(css, /#universe\[data-world="photos"\]\s*\{[^}]*rose-garden\.png/);
   assert.equal(rendered.scene.getObjectByName('GardenPath'), undefined);
+  window.Universe.leavePhotoGalaxy(); for (let i = 0; i < 120; i++) step();
+  assert.equal(ids.universe.attrs['data-world'], 'main');
   window.Universe.destroy();
 });

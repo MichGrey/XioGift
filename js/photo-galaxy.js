@@ -1,11 +1,11 @@
-/* Galaxia de recuerdos independiente, con cielo fotográfico y fotos en el mundo 3D. */
+/* Galaxia de recuerdos con fotos en el mundo 3D, sobre el fondo del canvas. */
 (() => {
   'use strict';
   function create(THREE, mobile, photos) {
-    const scene = new THREE.Scene(); scene.name = 'PhotoGalaxy'; scene.background = new THREE.Color(0x080613);
+    const scene = new THREE.Scene(); scene.name = 'PhotoGalaxy';
     const camera = new THREE.PerspectiveCamera(58, 1, .1, 1200);
     const group = new THREE.Group(); group.name = 'FloatingPhotos'; scene.add(group);
-    let yaw = .1, pitch = .1, distance = 28, elapsed = 0, disposed = false, skyAspect = 16 / 9;
+    let yaw = .1, pitch = .1, distance = 28, elapsed = 0, disposed = false;
     let focus = null, cameraTween = null, viewportHeight = 900;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const target = new THREE.Vector3(), images = [], textures = new Set(), geometries = new Set(), materials = new Set();
@@ -27,18 +27,6 @@
       ctx.fillStyle = '#b8a0cc'; ctx.font = '14px Georgia'; ctx.fillText('Este espacio espera sus fotografías', 240, 253);
       return canvas;
     }
-    const skyCanvas = document.createElement('canvas'); skyCanvas.width = 1024; skyCanvas.height = 512;
-    const skyContext = skyCanvas.getContext('2d');
-    const mist = skyContext.createLinearGradient(0, 0, 1024, 512); mist.addColorStop(0, '#080e27'); mist.addColorStop(.5, '#4c315c'); mist.addColorStop(1, '#0d0b22');
-    skyContext.fillStyle = mist; skyContext.fillRect(0, 0, 1024, 512);
-    for (let i = 0; i < 2400; i++) { skyContext.fillStyle = i % 3 ? '#eadfff99' : '#ffffff'; skyContext.fillRect(Math.random() * 1024, Math.random() * 512, i % 15 ? .7 : 1.6, i % 15 ? .7 : 1.6); }
-    const skyTexture = new THREE.CanvasTexture(skyCanvas); textures.add(skyTexture);
-    // La referencia no es una panorámica de 360°: una esfera la deformaría en los polos.
-    // Este fondo conserva su proporción; las estrellas cercanas aportan el paralaje 3D.
-    const skyGeometry = new THREE.PlaneGeometry(1, 1); geometries.add(skyGeometry);
-    const skyMaterial = new THREE.MeshBasicMaterial({ map: skyTexture, depthWrite: false, depthTest: false, color: 0xffffff, toneMapped: false, fog: false }); materials.add(skyMaterial);
-    const sky = new THREE.Mesh(skyGeometry, skyMaterial); sky.name = 'RoseGardenSky'; sky.renderOrder = -10; sky.frustumCulled = false; sky.position.z = -480; camera.add(sky); scene.add(camera);
-    load('assets/decor/rose-garden.png', skyTexture, image => { if (image.naturalWidth && image.naturalHeight) skyAspect = image.naturalWidth / image.naturalHeight; });
     const length = entries.length || 8;
     // Las texturas personales solo se cargan al visitar esta galaxia.
     for (let i = 0; i < length; i++) {
@@ -99,11 +87,6 @@
         } else if (focus) {
           const destination = photoDestination(); camera.position.copy(destination.position); camera.quaternion.copy(destination.quaternion); focus.mesh.quaternion.copy(destination.quaternion);
         } else { camera.position.set(Math.sin(yaw) * Math.cos(pitch) * distance, Math.sin(pitch) * distance, Math.cos(yaw) * Math.cos(pitch) * distance).add(target); camera.lookAt(target); }
-        const viewHeight = 2 * 480 * Math.tan(camera.fov * Math.PI / 360), viewWidth = viewHeight * aspect;
-        const skyHeight = Math.max(viewHeight, viewWidth / skyAspect) * 1.08, skyWidth = skyHeight * skyAspect;
-        sky.scale.set(skyWidth, skyHeight, 1);
-        sky.position.x = Math.sin(yaw * .5) * (skyWidth - viewWidth) * .25;
-        sky.position.y = Math.sin(pitch) * (skyHeight - viewHeight) * .25;
         group.children.forEach(mesh => {
           const selected = focus?.mesh === mesh;
           if (!selected) { mesh.position.y = mesh.userData.baseY + Math.sin(elapsed * .35 + mesh.userData.phase) * .35; mesh.lookAt(camera.position); mesh.rotateZ(Math.sin(elapsed * .18 + mesh.userData.phase) * .025); }

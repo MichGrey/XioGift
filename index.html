@@ -7,15 +7,15 @@
   <meta name="description" content="Galaxia interactiva de partículas, figuras y recuerdos.">
   <title>Nuestro universo</title>
   <link rel="icon" href="assets/rose.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/styles.css?v=garden-audio-5">
+  <link rel="stylesheet" href="css/styles.css?v=ocho-tarjetas">
   <script defer src="assets/vendor/three.min.js"></script>
-  <script defer src="js/content.js?v=garden-audio-5"></script>
+  <script defer src="js/content.js?v=star-shopping"></script>
   <script defer src="js/shapes.js?v=garden-audio-5"></script>
   <script defer src="js/roses.js?v=garden-audio-5"></script>
   <script defer src="js/portal.js?v=garden-audio-5"></script>
-  <script defer src="js/photo-galaxy.js?v=garden-audio-5"></script>
-  <script defer src="js/scene.js?v=garden-audio-5"></script>
-  <script defer src="js/app.js?v=garden-audio-5"></script>
+  <script defer src="js/photo-galaxy.js?v=cielo-1"></script>
+  <script defer src="js/scene.js?v=ocho-tarjetas"></script>
+  <script defer src="js/app.js?v=ocho-tarjetas"></script>
 </head>
 <body>
   <canvas id="universe" tabindex="0" aria-label="Galaxia 3D. Arrastra para girar; clic derecho o Mayús y arrastre para desplazar; rueda para acercar. Pulsa Tab para explorar las tarjetas."></canvas>
@@ -52,16 +52,33 @@
     </div>
     <div class="portal-overlay" id="portal-overlay" role="status" hidden><div class="portal-copy"><p class="eyebrow">Un viaje entre recuerdos</p><h2 id="portal-label">Cruzando el portal</h2></div></div>
     <div class="card-shortcuts" id="card-shortcuts" aria-label="Tarjetas de la galaxia">
-      <button data-section="historia" type="button">El comienzo</button>
-      <button data-section="palabras" type="button">Cartas</button>
-      <button data-section="poemas" type="button">Poemas</button>
-      <button data-section="motivos" type="button">Motivos</button>
-      <button data-section="planes" type="button">Planes</button>
-      <button data-section="detalles" type="button">Detalles</button>
-      <button data-section="fotos" type="button">Fotos</button>
-      <button data-section="videos" type="button">Videos</button>
+      <button data-section="gustos" type="button">Tus gustos</button>
+      <button data-section="historia" type="button">Tu familia</button>
+      <button data-section="detalles" type="button">Disculpas</button>
+      <button data-section="palabras" type="button">Lo que significas para mí</button>
+      <button data-section="fotos" type="button">Recuerdos</button>
+      <button data-section="videos" type="button">Audio</button>
+      <button data-section="poemas" type="button">Feliz Navidad</button>
+      <button data-section="motivos" type="button">50 razones por las que me enamoré de ti</button>
     </div>
   </main>
+  <section id="interests-sky" class="interests-sky" aria-labelledby="sky-title" hidden>
+    <header class="sky-nav">
+      <button class="text-button" id="sky-return" type="button">← Volver a nuestro universo</button>
+    </header>
+    <div id="sky-field" class="sky-field">
+      <h2 id="sky-title" class="sky-title">Viaje por tu mente</h2>
+      <div id="sky-images" class="sky-images"></div>
+      <button id="sky-disc" class="sky-disc record-disc" type="button" aria-label="Reproducir canción" hidden>
+        <img id="sky-disc-cover" alt="">
+        <span class="sky-disc-control" aria-hidden="true"></span>
+      </button>
+      <p class="sky-hint">Arrastra para girar</p>
+    </div>
+  </section>
+  <div class="sky-ascent" id="sky-ascent" role="status" hidden>
+    <span>Subiendo al cielo</span>
+  </div>
   <dialog id="content-dialog" aria-labelledby="dialog-title">
     <div class="dialog-shell">
       <header class="dialog-header"><div><p class="eyebrow" id="dialog-kicker">Nuestro universo</p><h2 id="dialog-title"></h2></div><button class="icon-button close-button" id="dialog-close" type="button" aria-label="Cerrar sección">×</button></header>
@@ -71,6 +88,7 @@
   </dialog>
   <audio id="music" preload="none" loop></audio>
   <audio id="portal-audio" preload="metadata"></audio>
+  <audio id="sky-audio" preload="none"></audio>
   <div class="sr-only" id="status" role="status" aria-live="polite"></div>
   <noscript><p class="noscript">Activa JavaScript para explorar la galaxia.</p></noscript>
 </body>

@@ -1,10 +1,10 @@
-/* Galaxia 3D: misma disposición de ocho tarjetas, aros y figuras de la base original. */
+/* Galaxia 3D: tarjetas en órbita, aros y figuras de partículas. */
 (() => {
   'use strict';
   const canvas = document.getElementById('universe');
   const $ = id => document.getElementById(id), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'low-power' }); }
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' }); }
   catch (error) { console.error('No se pudo crear la galaxia:', error); $('scene-error').hidden = false; return; }
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x090411);
   const camera = new THREE.PerspectiveCamera(50, 1, .1, 1000);
@@ -42,32 +42,73 @@
     rings.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color: [0xa855f7, 0x8a244b, 0xc084fc][index], transparent: true, opacity: .4 + index * .05 })));
   }); scene.add(rings);
   const cardSpecs = [
-    ['historia', 'El comienzo', '✧', '#c4a0f4'], ['palabras', 'Cartas', '♡', '#b88af0'],
-    ['poemas', 'Poemas', '✦', '#d4b0ff'], ['motivos', 'Motivos', '♡', '#b76583'],
-    ['planes', 'Planes', '✧', '#aa7be8'], ['detalles', 'Detalles', '❀', '#a75074'],
-    ['fotos', 'Fotos', '▧', '#c29af3'], ['videos', 'Videos', '▷', '#b291ef']
+    ['gustos', 'Tus gustos', '✧', '#ffc196'],
+    ['historia', 'Tu familia', '♡', '#c4a0f4'],
+    ['detalles', 'Disculpas', '❀', '#ffa9c8'],
+    ['palabras', 'Lo que significas', '✎', '#bbacff'],
+    ['fotos', 'Recuerdos', '▧', '#d3a5ff'],
+    ['videos', 'Audio', '♬', '#9cddff'],
+    ['poemas', 'Feliz Navidad', '✦', '#ffdda6'],
+    ['motivos', '50 razones', '♡', '#ff99bd']
   ];
-  function cardTexture(spec) {
-    const c = document.createElement('canvas'); c.width = 384; c.height = 640;
+  function cardTexture(title, symbol, accent) {
+    const c = document.createElement('canvas'); c.width = 432; c.height = 820;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#0b0617'; ctx.fillRect(0, 0, 384, 640);
-    const gradient = ctx.createRadialGradient(192, 300, 5, 192, 300, 410);
-    gradient.addColorStop(0, spec[3] + '66'); gradient.addColorStop(1, '#090315cc'); ctx.fillStyle = gradient; ctx.fillRect(0, 0, 384, 640);
-    ctx.strokeStyle = spec[3]; ctx.lineWidth = 2; ctx.strokeRect(12, 12, 360, 616); ctx.strokeStyle = spec[3] + '44'; ctx.strokeRect(22, 22, 340, 596);
-    ctx.textAlign = 'center'; ctx.fillStyle = spec[3]; ctx.font = '58px Georgia'; ctx.fillText(spec[2], 192, 215);
-    ctx.fillStyle = '#fff0fa'; ctx.font = '30px Georgia'; ctx.fillText(spec[1], 192, 290);
-    ctx.fillStyle = '#e0c9ed'; ctx.font = '16px Georgia'; ctx.fillText('Espacio disponible', 192, 337);
-    ctx.strokeStyle = spec[3] + '55'; ctx.beginPath(); ctx.moveTo(135, 380); ctx.lineTo(249, 380); ctx.stroke();
-    ctx.fillStyle = '#cfb4df'; ctx.font = '14px Georgia'; ctx.fillText('Toca para abrir', 192, 550);
+    const w = c.width, h = c.height, center = w / 2;
+    const base = ctx.createLinearGradient(0, 0, w, h);
+    base.addColorStop(0, '#4b2866'); base.addColorStop(.49, '#241439'); base.addColorStop(1, '#160e26');
+    ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
+    const light = ctx.createRadialGradient(center, 273, 9, center, 273, 290);
+    light.addColorStop(0, accent + '66'); light.addColorStop(.56, accent + '25'); light.addColorStop(1, accent + '00');
+    ctx.fillStyle = light; ctx.fillRect(0, 0, w, h);
+    const sheen = ctx.createLinearGradient(26, 5, w - 35, h - 80);
+    sheen.addColorStop(0, '#ffffff0a'); sheen.addColorStop(.35, '#ffffff00');
+    sheen.addColorStop(.46, accent + '28'); sheen.addColorStop(.54, '#ffffff00');
+    ctx.fillStyle = sheen; ctx.fillRect(0, 0, w, h);
+
+    ctx.shadowColor = accent; ctx.shadowBlur = 21;
+    ctx.strokeStyle = accent; ctx.lineWidth = 6; ctx.strokeRect(14, 14, w - 28, h - 28);
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = accent + '8c'; ctx.lineWidth = 2; ctx.strokeRect(30, 30, w - 60, h - 60);
+    for (const radius of [80, 102]) {
+      ctx.beginPath(); ctx.arc(center, 273, radius, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = accent; ctx.shadowBlur = 24;
+    ctx.fillStyle = '#fff6ff'; ctx.font = '104px Georgia'; ctx.fillText(symbol, center, 281);
+    ctx.shadowColor = '#120a21'; ctx.shadowBlur = 9;
+    ctx.font = 'bold 55px Georgia'; ctx.fillText(title, center, 477, w - 84);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = accent;
+    ctx.font = '22px Georgia'; ctx.fillText('✦', center, 55);
+    ctx.font = '26px Georgia'; ctx.fillText('✧', center, 746);
     return new THREE.CanvasTexture(c);
   }
-  const CARD_RADIUS = 14, MIN_DISTANCE = CARD_RADIUS + 7;
-  const cards = new THREE.Group(); scene.add(cards);
-  cardSpecs.forEach((spec, i) => {
-    const angle = i / 8 * Math.PI * 2, baseY = Math.sin(angle * 3) * .8 + .8;
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 5.2), new THREE.MeshBasicMaterial({ map: cardTexture(spec), transparent: true, opacity: .9, depthWrite: true, side: THREE.DoubleSide }));
+  function cardHaloTexture() {
+    const c = document.createElement('canvas'); c.width = 300; c.height = 500;
+    const ctx = c.getContext('2d');
+    ctx.shadowColor = '#fff'; ctx.shadowBlur = 28;
+    ctx.strokeStyle = '#ffffffbb'; ctx.lineWidth = 6; ctx.strokeRect(30, 36, 240, 428);
+    return new THREE.CanvasTexture(c);
+  }
+  const CARD_RADIUS = 14, MIN_DISTANCE = CARD_RADIUS + 7, CARD_WIDTH = 2.65, CARD_HEIGHT = 5.2;
+  const cards = new THREE.Group(); cards.name = 'UniverseCards'; scene.add(cards);
+  const cardGeometry = new THREE.PlaneGeometry(CARD_WIDTH, CARD_HEIGHT);
+  const haloGeometry = new THREE.PlaneGeometry(CARD_WIDTH * 1.25, CARD_HEIGHT * 1.17);
+  const haloTexture = cardHaloTexture();
+  cardSpecs.forEach(([section, title, symbol, accent], i) => {
+    const angle = i / cardSpecs.length * Math.PI * 2, baseY = Math.sin(angle * 3) * .8 + .8;
+    const mesh = new THREE.Mesh(cardGeometry, new THREE.MeshBasicMaterial({
+      map: cardTexture(title, symbol, accent), toneMapped: false, side: THREE.DoubleSide
+    }));
+    const halo = new THREE.Mesh(haloGeometry, new THREE.MeshBasicMaterial({
+      map: haloTexture, color: accent, transparent: true, opacity: .34,
+      depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending
+    }));
+    halo.position.z = -.025;
+    mesh.add(halo);
     mesh.position.set(Math.cos(angle) * CARD_RADIUS, baseY, Math.sin(angle) * CARD_RADIUS);
-    mesh.userData = { section: spec[0], baseY, phase: i * 1.2 }; cards.add(mesh);
+    mesh.userData = { section, baseY, phase: i * 1.2 }; cards.add(mesh);
   });
 
   const flowerRain = window.GalaxyRoses.create(THREE, mobile);
@@ -76,7 +117,7 @@
   let width, height, frame = 0, last = 0, elapsed = 0, shapeTime = 0;
   let paused = reduced, roses = !reduced, started = false, suspended = false, destroyed = false;
   let orbit = .35, elevation = .12, zoom = 1, shapeIndex = 0, targetShape = 0, morph = -1, drag = null;
-  let focus = null, transition = null;
+  let focus = null, transition = null, hoveredCard = null;
   let mode = 'main', portalState = null, portalWorld = null, photoWorld = null;
   const pan = new THREE.Vector3(), savedPosition = new THREE.Vector3(), savedQuaternion = new THREE.Quaternion();
   const ray = new THREE.Raycaster(), pointer = new THREE.Vector2(), lookAt = new THREE.Vector3(0, .3, 0);
@@ -108,20 +149,17 @@
     if (!card) return false;
     savedPosition.copy(camera.position); savedQuaternion.copy(camera.quaternion);
     const outward = new THREE.Vector3(card.position.x, 0, card.position.z).normalize();
-    const distance = Math.max(5.2 / (2 * Math.tan(camera.fov * Math.PI / 360) * .8), 2.3 / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * .8));
+    const distance = Math.max(CARD_HEIGHT, CARD_WIDTH / camera.aspect) / (2 * Math.tan(camera.fov * Math.PI / 360) * .8);
     const destination = card.position.clone().addScaledVector(outward, distance);
     const quaternion = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(destination, card.position, camera.up));
     focus = { card, fromQuaternion: card.quaternion.clone(), toQuaternion: quaternion.clone() };
-    card.material.opacity = 1; card.material.transparent = false; card.material.needsUpdate = true;
+    clearHover();
     beginCameraTransition(destination, quaternion, complete);
     return true;
   }
   function clearFocus() {
     if (!focus || transition) return;
-    beginCameraTransition(savedPosition, savedQuaternion, () => {
-      focus.card.material.opacity = .9; focus.card.material.transparent = true; focus.card.material.needsUpdate = true;
-      focus = null;
-    }, true);
+    beginCameraTransition(savedPosition, savedQuaternion, () => { focus = null; }, true);
   }
   function travel(destination) {
     if (!started || portalState || mode === destination) return false;
@@ -135,7 +173,9 @@
     const clip = window.SITE_CONTENT?.portalAudio;
     portalState = { destination, elapsed: 0, duration: reduced ? 0 : clip?.src ? (Number(clip.durationSeconds) || 1.515102) + 3 : 3.4,
       waitingForAudio: Boolean(clip?.src) && !reduced };
+    clearHover();
     mode = 'portal'; suspended = false; drag = null; last = 0;
+    canvas.setAttribute('data-world', mode);
     api.onWorldChange?.('portal', destination); requestDraw(); return true;
   }
   function draw(delta) {
@@ -146,6 +186,7 @@
       portalWorld.update(progress, width / height); renderer.render(portalWorld.scene, portalWorld.camera);
       if (progress >= 1) {
         mode = portalState.destination; portalState = null;
+        canvas.setAttribute('data-world', mode);
         $('zoom-label').textContent = mode === 'photos' ? photoWorld.zoom(0) : zoom.toFixed(1) + '×';
         if (mode === 'main') clearFocus();
         api.onWorldChange?.(mode);
@@ -195,6 +236,10 @@
     }
     // Frente legible desde cualquier punto de la órbita, sin reflejar los textos.
     cards.children.forEach(card => {
+      const active = card === hoveredCard || card === focus?.card;
+      const shimmer = paused ? 0 : .10 * Math.sin(elapsed * 1.7 + card.userData.phase);
+      card.children[0].material.opacity = active ? .92 : .44 + shimmer;
+      card.scale.setScalar(card === hoveredCard ? 1.06 : 1);
       if (focus?.card === card) return;
       card.position.y = card.userData.baseY + Math.sin(elapsed * .12 + card.userData.phase) * .3; card.lookAt(camera.position);
     });
@@ -215,13 +260,30 @@
   function rotate(amount = .3) { if (mode === 'photos') { photoWorld.rotate(-amount / .005); requestDraw(); return; } if (focus || mode === 'portal') return; manualNavigation = true; orbit += amount; requestDraw(); }
   function tilt(amount) { if (mode === 'photos') { photoWorld.rotate(0, amount / .005); requestDraw(); return; } if (focus || mode === 'portal') return; manualNavigation = true; elevation = Math.max(-1.35, Math.min(1.35, elevation + amount)); requestDraw(); }
   function setZoom(amount) { if (mode === 'photos') { $('zoom-label').textContent = photoWorld.zoom(amount); requestDraw(); return; } if (focus || mode === 'portal') return; zoom = Math.max(.45, Math.min((width < 701 ? 42 : 30) / MIN_DISTANCE, zoom + amount)); $('zoom-label').textContent = zoom.toFixed(1) + '×'; requestDraw(); }
+  function cardAt(x, y) {
+    pointer.set(x / width * 2 - 1, -y / height * 2 + 1);
+    ray.setFromCamera(pointer, camera);
+    return ray.intersectObjects(cards.children, false)[0]?.object ?? null;
+  }
+  function setHover(card) {
+    if (card === hoveredCard) return;
+    hoveredCard = card;
+    canvas.style.cursor = card ? 'pointer' : '';
+    requestDraw();
+  }
+  function clearHover() { setHover(null); }
   function startDrag(event) {
     if (!started || suspended || mode === 'portal' || (mode === 'main' && focus) || drag || ![0, 2].includes(event.button)) return;
+    clearHover();
     drag = { x: event.clientX, lastX: event.clientX, y: event.clientY, lastY: event.clientY, moved: 0, pointer: event.pointerId, pan: event.button === 2 || event.shiftKey };
     canvas.setPointerCapture(event.pointerId);
   }
   function moveDrag(event) {
-    if (!drag || drag.pointer !== event.pointerId) return;
+    if (!drag) {
+      if (mode === 'main' && started && !suspended && !focus && event.pointerType === 'mouse') setHover(cardAt(event.clientX, event.clientY));
+      return;
+    }
+    if (drag.pointer !== event.pointerId) return;
     drag.moved = Math.max(drag.moved, Math.hypot(event.clientX - drag.x, event.clientY - drag.y));
     const dx = event.clientX - drag.lastX, dy = event.clientY - drag.lastY;
     if (mode === 'photos') {
@@ -241,14 +303,14 @@
     const click = drag.moved < 7 && !drag.pan; drag = null;
     if (click && event.type !== 'pointercancel') {
       if (mode === 'photos') { const index = photoWorld.pick(event.clientX, event.clientY, width, height); if (index !== null) api.onPhotoSelect?.(index); return; }
-      pointer.set(event.clientX / width * 2 - 1, -event.clientY / height * 2 + 1); ray.setFromCamera(pointer, camera);
-      const hit = ray.intersectObjects(cards.children)[0]; if (hit) api.onSelect?.(hit.object.userData.section);
+      const card = cardAt(event.clientX, event.clientY); if (card) api.onSelect?.(card.userData.section);
     }
   }
   function wheel(event) { if (!started || suspended) return; event.preventDefault(); setZoom(event.deltaY * -.001); }
   function preventContextMenu(event) { event.preventDefault(); }
   function visibility() { cancelAnimationFrame(frame); frame = 0; last = 0; requestDraw(); }
   canvas.addEventListener('pointerdown', startDrag); canvas.addEventListener('pointermove', moveDrag); canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag); canvas.addEventListener('wheel', wheel, { passive: false });
+  canvas.addEventListener('pointerleave', clearHover);
   canvas.addEventListener('contextmenu', preventContextMenu);
   window.addEventListener('resize', resize); document.addEventListener('visibilitychange', visibility);
   const api = window.Universe = {
@@ -266,15 +328,25 @@
     leavePhotoFocus() { const changed = mode === 'photos' && photoWorld.leaveFocus(paused || reduced); requestDraw(); return changed; }, onPhotoFocusChange: null,
     start() { started = true; last = 0; requestDraw(); },
     setPaused(value) { paused = Boolean(value); last = 0; requestDraw(); }, setRoses(value) { roses = Boolean(value); requestDraw(); },
-    setSuspended(value) { suspended = Boolean(value); last = 0; requestDraw(); }, rotate, tilt, setZoom, focusCard, clearFocus, onSelect: null,
+    setSuspended(value) { suspended = Boolean(value); if (suspended) clearHover(); last = 0; requestDraw(); }, rotate, tilt, setZoom, focusCard, clearFocus, onSelect: null,
     enterPhotoGalaxy() { return travel('photos'); }, leavePhotoGalaxy() { return travel('main'); }, onWorldChange: null, onPhotoSelect: null,
     destroy() {
       destroyed = true; cancelAnimationFrame(frame); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', visibility);
       canvas.removeEventListener('pointerdown', startDrag); canvas.removeEventListener('pointermove', moveDrag); canvas.removeEventListener('pointerup', endDrag); canvas.removeEventListener('pointercancel', endDrag); canvas.removeEventListener('wheel', wheel);
+      canvas.removeEventListener('pointerleave', clearHover);
       canvas.removeEventListener('contextmenu', preventContextMenu);
       flowerRain.dispose(); scene.remove(flowerRain.group);
       photoWorld?.dispose(); portalWorld?.dispose();
-      scene.traverse(object => { object.geometry?.dispose(); if (object.material) { object.material.map?.dispose(); object.material.dispose(); } }); renderer.dispose();
+      const resources = new Set();
+      scene.traverse(object => {
+        if (object.geometry) resources.add(object.geometry);
+        if (object.material) {
+          resources.add(object.material);
+          if (object.material.map) resources.add(object.material.map);
+        }
+      });
+      resources.forEach(resource => resource.dispose());
+      renderer.dispose();
     }
   };
   flowerRain.onReady = requestDraw;

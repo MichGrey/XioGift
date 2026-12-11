@@ -6,16 +6,22 @@
   const dialog = $('content-dialog'), body = $('dialog-body');
   const controls = $('gallery-controls'), music = $('music');
   const portalAudio = $('portal-audio');
-  let resumeMainMusicAfterGarden = false;
+  const sky = $('interests-sky'), ascent = $('sky-ascent');
+  const skyField = $('sky-field'), skyImages = $('sky-images');
+  const skyReturn = $('sky-return'), skyDisc = $('sky-disc'), skyAudio = $('sky-audio');
+  let skyOrigin = null, skyDrag = null, skyDragged = false;
+  let skyYaw = 0, skyPitch = 0;
+  let resumeMainMusicAfterGarden = false, resumeMainMusicAfterSky = false;
   const sections = {
-    historia: { title: 'El comienzo', symbol: '✧', empty: 'Una historia por comenzar', detail: 'Aquí habrá espacio para contar cómo empezó todo.' },
-    palabras: { title: 'Las palabras', symbol: '♡', empty: 'Las palabras llegarán', detail: 'Este lugar espera sus cartas, poemas y dedicatorias.' },
-    poemas: { title: 'Poemas', symbol: '✦', empty: 'Un poema por escribir', detail: 'Este espacio espera sus poemas.' },
-    motivos: { title: 'Motivos', symbol: '♡', empty: 'Motivos por compartir', detail: 'Aquí podrán guardar sus razones y dedicatorias.' },
+    gustos: { title: 'Tus gustos', symbol: '✧', empty: 'Tus gustos', detail: 'Las imágenes estarán aquí.' },
+    historia: { title: 'Tu familia', symbol: '♡', empty: 'Tu familia', detail: 'Aquí va el mensaje para tu familia.' },
+    palabras: { title: 'Lo que significas para mí', symbol: '✎', empty: 'Una carta para ti', detail: 'La carta estará aquí.' },
+    poemas: { title: 'Feliz Navidad', symbol: '✦', empty: 'Una carta de Navidad', detail: 'La carta estará aquí.' },
+    motivos: { title: '50 razones por las que me enamoré de ti', symbol: '♡', empty: '50 razones', detail: 'Las razones estarán aquí.' },
     planes: { title: 'Planes', symbol: '✧', empty: 'Planes por imaginar', detail: 'Este espacio está reservado para sus planes.' },
-    detalles: { title: 'Detalles', symbol: '❀', empty: 'Pequeños detalles', detail: 'Aquí tendrán lugar los detalles de su historia.' },
-    fotos: { title: 'Los recuerdos', symbol: '▧', empty: 'Los recuerdos tendrán su lugar', detail: 'Las fotografías aparecerán aquí cuando estén listas.' },
-    videos: { title: 'En movimiento', symbol: '▷', empty: 'Momentos por compartir', detail: 'Este espacio está reservado para sus videos.' }
+    detalles: { title: 'Disculpas', symbol: '❀', empty: 'Disculpas', detail: 'El mensaje estará aquí.' },
+    fotos: { title: 'Recuerdos', symbol: '▧', empty: 'Los recuerdos tendrán su lugar', detail: 'Las fotografías aparecerán aquí cuando estén listas.' },
+    videos: { title: 'Audio', symbol: '♬', empty: 'Un audio para ti', detail: 'La grabación estará aquí.' }
   };
   let currentSection = null, index = 0, items = [], returnFocus = null;
   let resumeMusic = false, touch = null, activeMedia = null, loadToken = 0;
@@ -37,15 +43,193 @@
 
   function disposeMedia() {
     loadToken++;
-    if (activeMedia?.tagName === 'VIDEO') {
+    if (activeMedia && ['AUDIO', 'VIDEO'].includes(activeMedia.tagName)) {
       activeMedia.pause(); activeMedia.removeAttribute('src'); activeMedia.load();
     }
     activeMedia = null;
     body.replaceChildren();
   }
+  function pauseBackgroundMusic() {
+    if (music.paused) return;
+    resumeMusic = true;
+    music.pause();
+  }
+  function createAudio(source, label) {
+    const audio = document.createElement('audio');
+    audio.controls = true;
+    audio.preload = 'none';
+    audio.setAttribute('aria-label', label);
+    audio.addEventListener('play', pauseBackgroundMusic);
+    audio.src = source;
+    activeMedia = audio;
+    return audio;
+  }
+  function bindRecordMotion(disc, audio) {
+    audio.addEventListener('playing', () => disc.setAttribute('data-playing', 'true'));
+    for (const event of ['pause', 'ended', 'waiting', 'error']) {
+      audio.addEventListener(event, () => disc.setAttribute('data-playing', 'false'));
+    }
+  }
+  const skyTrackSource = safeSource(content.disco?.src);
+  if (skyTrackSource) {
+    skyAudio.src = skyTrackSource;
+    const cover = safeSource(content.disco.portada);
+    if (cover) $('sky-disc-cover').src = cover;
+    bindRecordMotion(skyDisc, skyAudio);
+    const updateDisc = () => {
+      skyDisc.setAttribute('aria-label', skyAudio.paused || skyAudio.ended ? 'Reproducir canción' : 'Pausar canción');
+    };
+    for (const event of ['play', 'pause', 'ended', 'error']) skyAudio.addEventListener(event, updateDisc);
+  }
+  async function playSkyTrack() {
+    try {
+      await skyAudio.play();
+    } catch (error) {
+      if (!sky.hidden && !['AbortError', 'NotAllowedError'].includes(error.name)) {
+        $('status').textContent = 'No se pudo reproducir la canción.';
+      }
+    }
+  }
+  function finishAscent() {
+    ascent.hidden = true;
+    sky.inert = false;
+    skyReturn.focus();
+  }
+  function projectSkyImages() {
+    const halfWidth = skyField.clientWidth / 2, halfHeight = skyField.clientHeight / 2;
+    if (!halfWidth || !halfHeight) return;
+    const sinYaw = Math.sin(skyYaw), cosYaw = Math.cos(skyYaw);
+    const sinPitch = Math.sin(skyPitch), cosPitch = Math.cos(skyPitch);
+    const depth = Math.min(halfWidth, halfHeight) * .8;
+    for (const photo of skyImages.children) {
+      if (!skyYaw && !skyPitch) {
+        photo.style.transform = '';
+        photo.style.zIndex = '';
+        continue;
+      }
+      // Conserva las posiciones de inicio de CSS y gira las imágenes en el espacio.
+      const x = photo.offsetLeft - halfWidth, y = photo.offsetTop - halfHeight;
+      const z = depth * Math.sqrt(Math.max(0, 1 - (x / halfWidth) ** 2 - (y / halfHeight) ** 2));
+      const rotatedX = x * cosYaw + z * sinYaw;
+      const yawDepth = z * cosYaw - x * sinYaw;
+      const rotatedY = y * cosPitch - yawDepth * sinPitch;
+      const rotatedZ = y * sinPitch + yawDepth * cosPitch;
+      const scale = Math.max(.65, Math.min(1.22, 1 + (rotatedZ - z) / (halfWidth * 3)));
+      photo.style.transform = `translate(${rotatedX - x}px, ${rotatedY - y}px) scale(${scale})`;
+      photo.style.zIndex = String(Math.round(rotatedZ));
+    }
+  }
+  function rotateSky(yaw, pitch) {
+    skyYaw = (skyYaw + yaw) % (2 * Math.PI);
+    skyPitch = Math.max(-.52, Math.min(.52, skyPitch + pitch));
+    projectSkyImages();
+  }
+  skyField.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    skyDragged = false;
+    if (event.target.closest('#sky-disc')) return;
+    skyDrag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  });
+  skyField.addEventListener('pointermove', event => {
+    if (skyDrag?.id !== event.pointerId) return;
+    const dx = event.clientX - skyDrag.x, dy = event.clientY - skyDrag.y;
+    if (!skyDragged) {
+      if (Math.hypot(dx, dy) < 6) return;
+      skyDragged = true;
+      skyField.setPointerCapture(event.pointerId);
+    }
+    skyDrag.x = event.clientX; skyDrag.y = event.clientY;
+    rotateSky(dx * .006, dy * -.0045);
+  });
+  function endSkyDrag(event) {
+    if (skyDrag?.id === event.pointerId) skyDrag = null;
+  }
+  skyField.addEventListener('pointerup', endSkyDrag);
+  skyField.addEventListener('pointercancel', endSkyDrag);
+  skyField.addEventListener('lostpointercapture', endSkyDrag);
+  skyField.addEventListener('pointerleave', event => { if (!skyDragged) endSkyDrag(event); });
+  window.addEventListener('resize', () => { if (!sky.hidden) projectSkyImages(); });
+  function openSky(trigger) {
+    if (!sky.hidden) return;
+    skyYaw = skyPitch = 0;
+    skyDrag = null; skyDragged = false;
+    skyImages.replaceChildren();
+    for (const pair of content.gustos) {
+      for (const item of pair) {
+        const source = safeSource(item.src);
+        if (!source) continue;
+        const button = textElement('button', '', 'sky-image');
+        button.type = 'button';
+        const photo = document.createElement('img');
+        photo.src = source;
+        photo.alt = '';
+        photo.decoding = 'async';
+        photo.draggable = false;
+        button.append(photo, textElement('span', item.titulo));
+        button.addEventListener('click', event => {
+          if (skyDragged && event.detail > 0) return;
+          disposeMedia();
+          returnFocus = button;
+          controls.hidden = true;
+          const fullPhoto = document.createElement('img');
+          fullPhoto.src = source;
+          fullPhoto.alt = item.descripcion || item.titulo;
+          const figure = textElement('figure', '', 'media-frame sky-photo');
+          figure.append(fullPhoto);
+          body.append(figure);
+          showDialog(item.titulo);
+        });
+        skyImages.append(button);
+      }
+    }
+    skyOrigin = trigger || document.activeElement;
+    skyDisc.hidden = !skyTrackSource;
+    $('scene-area').inert = true;
+    $('universe').inert = true;
+    scene?.setSuspended?.(true);
+    sky.hidden = false;
+    sky.scrollTop = 0;
+    sky.inert = !reducedMotion.matches;
+    if (reducedMotion.matches) finishAscent();
+    else ascent.hidden = false;
+    if (skyTrackSource) {
+      resumeMainMusicAfterSky = !music.paused;
+      music.pause();
+      skyAudio.currentTime = 0;
+      playSkyTrack();
+    }
+  }
+  function leaveSky() {
+    if (sky.hidden) return;
+    sky.hidden = true; ascent.hidden = true;
+    skyDrag = null;
+    $('scene-area').inert = false;
+    $('universe').inert = false;
+    scene?.setSuspended?.(false);
+    scene?.clearFocus?.();
+    skyOrigin?.focus();
+    if (skyTrackSource) skyAudio.pause();
+    if (resumeMainMusicAfterSky) {
+      resumeMainMusicAfterSky = false;
+      playMusic();
+    }
+  }
+  ascent.addEventListener('animationend', event => { if (event.target === ascent && !ascent.hidden) finishAscent(); });
+  skyReturn.addEventListener('click', leaveSky);
+  skyDisc.addEventListener('click', () => {
+    if (skyAudio.paused || skyAudio.ended) playSkyTrack();
+    else skyAudio.pause();
+  });
   function render() {
     disposeMedia();
     controls.hidden = true;
+    if (currentSection === 'videos' && safeSource(content.audioDedicatoria?.src)) {
+      const audio = createAudio(content.audioDedicatoria.src, 'Audio de la dedicatoria');
+      audio.addEventListener('error', () => {
+        body.append(textElement('p', 'No se pudo cargar la grabación.', 'media-error'));
+      }, { once: true });
+      body.append(audio); return;
+    }
     if (currentSection === 'fotos' && !photoPreview && scene?.enterPhotoGalaxy) {
       const gate = textElement('div', '', 'photo-gate');
       const preview = textElement('div', '', 'portal-preview'); preview.setAttribute('aria-hidden', 'true');
@@ -62,11 +246,14 @@
       return;
     }
     if (!['fotos', 'videos'].includes(currentSection)) {
+      const reasons = currentSection === 'motivos' ? textElement('ol', '', 'reasons-list') : null;
+      const list = reasons || body;
       for (const item of items) {
-        const article = textElement('article', '', 'reading-entry');
+        const article = textElement(reasons ? 'li' : 'article', '', 'reading-entry');
         if (item.titulo) article.append(textElement('h3', item.titulo));
-        article.append(textElement('p', item.texto)); body.append(article);
+        article.append(textElement('p', item.texto)); list.append(article);
       }
+      if (reasons) body.append(reasons);
       return;
     }
     const item = items[index], video = currentSection === 'videos';
@@ -77,7 +264,7 @@
     if (video) {
       media.controls = true; media.playsInline = true; media.preload = 'metadata';
       media.setAttribute('aria-label', item.descripcion || item.titulo || 'Video');
-      media.addEventListener('play', () => { if (!music.paused) { resumeMusic = true; music.pause(); updateMusic(); } });
+      media.addEventListener('play', pauseBackgroundMusic);
     } else { media.alt = item.descripcion || item.titulo || 'Recuerdo'; media.decoding = 'async'; media.draggable = false; }
     media.addEventListener('error', () => {
       if (token !== loadToken) return;
@@ -99,9 +286,12 @@
     returnFocus = trigger || document.activeElement;
     $('gallery-prev').textContent = name === 'fotos' ? 'Anterior foto' : 'Anterior';
     $('gallery-next').textContent = name === 'fotos' ? 'Siguiente foto' : 'Siguiente';
-    $('dialog-title').textContent = sections[name].title;
+    render(); showDialog(sections[name].title);
+  }
+  function showDialog(title) {
+    $('dialog-title').textContent = title;
     $('dialog-kicker').textContent = content.brand || 'Nuestro espacio';
-    render(); dialog.showModal(); dialog.scrollTop = 0; scene?.setSuspended?.(true);
+    dialog.showModal(); dialog.scrollTop = 0; scene?.setSuspended?.(true);
     document.body.style.overflow = 'hidden'; $('dialog-close').focus();
   }
   function changeItem(direction) { if (items.length < 2) return; index = (index + direction + items.length) % items.length; render(); }
@@ -114,8 +304,11 @@
     updateMusic();
   }
   function requestOpen(name, trigger) {
-    if (scene?.focusCard) scene.focusCard(name, () => openSection(name, trigger));
-    else openSection(name, trigger);
+    // Inicia el portal en el mismo gesto que autoriza reproducir la canción.
+    if (name === 'gustos' && content.gustos?.length) { openSky(trigger); return; }
+    const show = () => openSection(name, trigger);
+    if (scene?.focusCard) scene.focusCard(name, show);
+    else show();
   }
   document.querySelectorAll('[data-section]').forEach(button => button.addEventListener('click', () => requestOpen(button.dataset.section, button)));
   $('enter-button').addEventListener('click', () => {
@@ -174,6 +367,17 @@
   $('zoom-out').addEventListener('click', () => scene?.setZoom(-.15));
   document.addEventListener('keydown', event => {
     if (dialog.open || !$('start-overlay').hidden) return;
+    if (!sky.hidden) {
+      if (event.key === 'Escape') leaveSky();
+      if (!sky.inert && event.key.startsWith('Arrow')) {
+        event.preventDefault();
+        if (event.key === 'ArrowLeft') rotateSky(-.24, 0);
+        if (event.key === 'ArrowRight') rotateSky(.24, 0);
+        if (event.key === 'ArrowUp') rotateSky(0, -.13);
+        if (event.key === 'ArrowDown') rotateSky(0, .13);
+      }
+      return;
+    }
     if (event.key === 'Escape' && scene?.mode === 'photos') { if (scene.photoFocused) scene.leavePhotoFocus(); else scene.leavePhotoGalaxy(); return; }
     if (scene?.mode === 'photos' && scene.photoFocused && ['ArrowLeft', 'ArrowRight'].includes(event.key)) { event.preventDefault(); scene.changePhoto(event.key === 'ArrowRight' ? 1 : -1); return; }
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); scene?.rotate(event.key === 'ArrowLeft' ? -.3 : .3); }
@@ -184,8 +388,10 @@
   dialog.addEventListener('close', () => {
     disposeMedia(); document.body.style.overflow = ''; currentSection = null; items = []; photoPreview = false;
     if (openingPortal) { openingPortal = false; return; }
-    scene?.setSuspended?.(false);
-    if (scene?.mode !== 'photos') scene?.clearFocus?.();
+    if (sky.hidden) {
+      scene?.setSuspended?.(false);
+      if (scene?.mode !== 'photos') scene?.clearFocus?.();
+    }
     returnFocus?.focus();
     if (resumeMusic) { resumeMusic = false; playMusic(); }
   });
