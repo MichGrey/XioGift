@@ -46,11 +46,13 @@ Edita únicamente `js/content.js` para agregar contenido. Las rutas parten de `i
 | Disculpas | `detalles` |
 | Lo que significas para mí | `palabras` |
 | Recuerdos | `fotos` |
-| Audio | `audioDedicatoria` (por ejemplo, `{ src: 'assets/audio/dedicatoria.mp3' }`) |
+| Audio | `audioDedicatoria` y `audioDedicatoria.cancion` |
 | Feliz Navidad | `poemas` |
-| 50 razones por las que me enamoré de ti | `motivos` (una entrada con `texto` por razón) |
+| Razones para amarte | `motivos` (una entrada con `texto` por razón) |
 
 «Right Here» suena desde `assets/audio/right-here.mp3` al entrar en Tus gustos. Toca el disco para pausar o reanudar la canción. Al volver a la galaxia principal, la música de fondo retoma desde el punto en que se pausó si estaba sonando antes del portal.
+
+Audio abre un cielo a pantalla completa. La onda circular alrededor de la luna marca el avance de la pista y al tocar el cielo aparecen destellos. El mensaje de voz da paso a «Mi Bello Ángel», con una lluvia de estrellas y letra sincronizada que sigue el audio al adelantar o retroceder. Al cerrar Audio, la música principal retoma desde donde quedó si estaba sonando.
 
 Ejemplo de estructura (los archivos de ejemplo no están incluidos):
 

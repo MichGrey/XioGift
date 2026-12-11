@@ -58,19 +58,89 @@ function setup(content, withScene = false, viewport = {}) {
 }
 const empty = () => ({ historia: [], palabras: [], fotos: [], videos: [], musica: null });
 
-test('Las cartas, recuerdos y dedicatoria quedan pendientes de su contenido personal', () => {
+test('Los archivos locales de la música y la dedicatoria están disponibles', () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
-  for (const key of ['historia', 'palabras', 'poemas', 'motivos', 'planes', 'fotos', 'videos']) assert.equal(context.window.SITE_CONTENT[key].length, 0);
+  for (const key of ['historia', 'palabras', 'poemas', 'planes', 'fotos', 'videos']) assert.equal(context.window.SITE_CONTENT[key].length, 0);
   assert.match(context.window.SITE_CONTENT.detalles[0].texto, /Genuinamente lo siento, mi Xio linda\.$/);
   assert.equal(context.window.SITE_CONTENT.musica.src, 'assets/audio/i-love-you.mp3');
   assert.ok(fs.statSync(path.join(root, context.window.SITE_CONTENT.musica.src)).size > 0);
   assert.equal(context.window.SITE_CONTENT.portalAudio.src, 'assets/audio/kirby-portal.mp3');
-  assert.equal(context.window.SITE_CONTENT.audioDedicatoria, null);
+  const dedication = context.window.SITE_CONTENT.audioDedicatoria;
+  for (const track of [dedication, dedication.cancion]) {
+    assert.ok(fs.statSync(path.join(root, track.src)).size > 0);
+    assert.equal(track.onda.length, 56);
+  }
+  assert.ok(dedication.cancion.letra.length > 20);
+  let previousEnd = 0;
+  for (const { inicio, fin, texto } of dedication.cancion.letra) {
+    assert.ok(inicio >= previousEnd && fin > inicio && texto.trim());
+    previousEnd = fin;
+  }
   for (const folder of ['images', 'videos']) {
     const files = fs.readdirSync(path.join(root, 'assets', folder), { recursive: true });
     assert.ok(!files.some(file => /\.(mp3|mp4|m4a|jpe?g|png|webp)$/i.test(file)));
   }
+});
+test('Audio reproduce la voz, cambia a la canción y restaura la música principal', async () => {
+  const content = {
+    ...empty(),
+    musica: { src: 'principal.mp3' },
+    audioDedicatoria: {
+      titulo: 'Mensaje de voz', src: 'mensaje.ogg', onda: [40, 75],
+      cancion: {
+        titulo: 'Mi Bello Ángel', src: 'cancion.mp3', onda: [55, 100],
+        letra: [{ inicio: 3, fin: 6, texto: 'Primera línea' }, { inicio: 6, fin: 8, texto: 'Segunda línea' }]
+      }
+    }
+  };
+  const { ids, buttons } = setup(content);
+  await ids['enter-button'].emit('click');
+  ids.music.currentTime = 42;
+  await buttons.find(button => button.dataset.section === 'videos').emit('click');
+  const [panel] = ids['dialog-body'].children;
+  const [, stage, dock] = panel.children;
+  const [orb, lyrics, bursts] = stage.children;
+  const [, waveform] = orb.children;
+  const [title, chapters, audio] = dock.children;
+  assert.equal(ids['content-dialog'].attrs['data-dedication'], '');
+  assert.equal(lyrics.hidden, true);
+  await stage.emit('click', { detail: 1, clientX: 520, clientY: 130 });
+  assert.equal(bursts.children.length, 1);
+  assert.equal(audio.src, 'mensaje.ogg');
+  assert.equal(audio.paused, false);
+  assert.equal(ids.music.paused, true);
+  assert.equal(panel.attrs['data-chapter'], 'voice');
+  audio.currentTime = 4; audio.duration = 8;
+  await audio.emit('timeupdate');
+  assert.equal(waveform.children[0].attrs['data-passed'], 'true');
+  assert.equal(waveform.children[1].attrs['data-passed'], 'false');
+
+  await audio.emit('ended');
+  await audio.emit('playing');
+  assert.equal(audio.src, 'cancion.mp3');
+  assert.equal(audio.paused, false);
+  assert.equal(title.textContent, 'Mi Bello Ángel');
+  assert.equal(panel.attrs['data-chapter'], 'song');
+  assert.equal(panel.attrs['data-playing'], 'true');
+  assert.equal(chapters.children[1].attrs['aria-current'], 'step');
+  assert.equal(ids.music.paused, true);
+  assert.equal(lyrics.hidden, false);
+  audio.currentTime = 6.5;
+  await audio.emit('timeupdate');
+  assert.equal(lyrics.children[1].textContent, 'Segunda línea');
+  audio.currentTime = 4;
+  await audio.emit('timeupdate');
+  assert.equal(lyrics.children[1].textContent, 'Primera línea');
+
+  await ids['dialog-close'].emit('click');
+  assert.equal(ids['content-dialog'].attrs['data-dedication'], undefined);
+  assert.equal(audio.paused, true);
+  assert.equal(audio.src, '');
+  await audio.emit('ended');
+  assert.equal(audio.src, '');
+  assert.equal(ids.music.paused, false);
+  assert.equal(ids.music.currentTime, 42);
 });
 test('El portal de ascenso abre Tus gustos y cambia de canción sin perder la posición de la música anterior', async () => {
   const context = vm.createContext({ window: {} });

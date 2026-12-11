@@ -49,7 +49,7 @@
     ['fotos', 'Recuerdos', '▧', '#d3a5ff'],
     ['videos', 'Audio', '♬', '#9cddff'],
     ['poemas', 'Feliz Navidad', '✦', '#ffdda6'],
-    ['motivos', '50 razones', '♡', '#ff99bd']
+    ['motivos', 'Razones para amarte', '♡', '#ff6a6a']
   ];
   function cardTexture(title, symbol, accent) {
     const c = document.createElement('canvas'); c.width = 432; c.height = 820;

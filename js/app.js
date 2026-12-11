@@ -30,7 +30,7 @@
     historia: { title: 'Tu familia', symbol: '♡', empty: 'Tu familia', detail: 'Aquí va el mensaje para tu familia.' },
     palabras: { title: 'Lo que significas para mí', symbol: '✎', empty: 'Una carta para ti', detail: 'La carta estará aquí.' },
     poemas: { title: 'Feliz Navidad', symbol: '✦', empty: 'Una carta de Navidad', detail: 'La carta estará aquí.' },
-    motivos: { title: '50 razones por las que me enamoré de ti', symbol: '♡', empty: '50 razones', detail: 'Las razones estarán aquí.' },
+    motivos: { title: 'Razones para amarte', symbol: '♡', empty: 'Razones para amarte', detail: 'Las razones estarán aquí.' },
     planes: { title: 'Planes', symbol: '✧', empty: 'Planes por imaginar', detail: 'Este espacio está reservado para sus planes.' },
     detalles: { title: 'Disculpas', symbol: '❀', empty: 'Disculpas', detail: 'El mensaje estará aquí.' },
     fotos: { title: 'Recuerdos', symbol: '▧', empty: 'Los recuerdos tendrán su lugar', detail: 'Las fotografías aparecerán aquí cuando estén listas.' },
@@ -56,6 +56,8 @@
 
   function disposeMedia() {
     loadToken++;
+    dialog.removeAttribute('data-dedication');
+    dialog.removeAttribute('data-serenade');
     if (activeMedia && ['AUDIO', 'VIDEO'].includes(activeMedia.tagName)) {
       activeMedia.pause(); activeMedia.removeAttribute('src'); activeMedia.load();
     }
@@ -172,6 +174,147 @@
     audio.src = source;
     activeMedia = audio;
     return audio;
+  }
+  const dedication = content.audioDedicatoria;
+  const dedicationTracks = [dedication, dedication?.cancion].filter(track => safeSource(track?.src));
+  function renderDedication() {
+    dialog.setAttribute('data-dedication', '');
+    const panel = textElement('section', '', 'dedication-listening');
+    const stars = textElement('div', '', 'dedication-stars');
+    stars.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 30; i++) {
+      const star = document.createElement('span');
+      star.style.left = 3 + (i * 37 % 94) + '%';
+      star.style.animationDelay = -.42 * i + 's';
+      star.style.animationDuration = 4 + (i % 7) * .88 + 's';
+      stars.append(star);
+    }
+    const stage = textElement('div', '', 'dedication-stage');
+    const orb = textElement('button', '', 'dedication-orb');
+    orb.type = 'button';
+    orb.setAttribute('aria-label', 'Encender una estrella');
+    const moon = textElement('span', '', 'dedication-moon');
+    const bursts = textElement('div', '', 'dedication-bursts');
+    bursts.setAttribute('aria-hidden', 'true');
+    const hint = textElement('p', 'Tocá el cielo para encender estrellas', 'dedication-hint');
+    const title = textElement('h3', '', 'dedication-title');
+    title.setAttribute('aria-live', 'polite');
+    const waveform = textElement('span', '', 'dedication-waveform');
+    waveform.setAttribute('aria-hidden', 'true');
+    const lyrics = textElement('div', '', 'dedication-lyrics');
+    lyrics.setAttribute('aria-label', 'Letra sincronizada');
+    lyrics.hidden = true;
+    const previousLine = textElement('p', '', 'dedication-lyric-nearby');
+    const currentLine = textElement('p', '', 'dedication-lyric-current');
+    const nextLine = textElement('p', '', 'dedication-lyric-nearby');
+    lyrics.append(previousLine, currentLine, nextLine);
+    orb.append(moon, waveform);
+    stage.append(orb, lyrics, bursts, hint);
+    stage.addEventListener('click', event => {
+      const bounds = stage.getBoundingClientRect();
+      const burst = textElement('div', '', 'dedication-burst');
+      const byPointer = event.detail > 0;
+      burst.style.left = (byPointer ? event.clientX - bounds.left : bounds.width / 2) + 'px';
+      burst.style.top = (byPointer ? event.clientY - bounds.top : bounds.height * .46) + 'px';
+      for (let i = 0; i < 8; i++) {
+        const ray = document.createElement('span');
+        ray.style.transform = `rotate(${i * 45}deg)`;
+        burst.append(ray);
+      }
+      burst.addEventListener('animationend', event => {
+        if (event.target === burst) bursts.replaceChildren();
+      });
+      bursts.replaceChildren(burst);
+    });
+    const chapters = textElement('div', '', 'dedication-chapters');
+    const status = textElement('p', '', 'dedication-status');
+    status.setAttribute('role', 'status');
+    status.hidden = true;
+    const token = loadToken;
+    const audio = createAudio(dedicationTracks[0].src, 'Mensaje de voz');
+    audio.className = 'dedication-player';
+    let trackIndex = 0, bars = [], timedLyrics = [], lyricIndex = -2;
+    const buttons = dedicationTracks.map((track, index) => {
+      const button = textElement('button', track.titulo || 'Mensaje de voz', 'dedication-chapter');
+      button.type = 'button';
+      button.addEventListener('click', () => listen(index));
+      return button;
+    });
+    chapters.append(...buttons);
+    chapters.hidden = buttons.length < 2;
+    const dock = textElement('div', '', 'dedication-dock');
+    dock.append(title, chapters, audio, status);
+    panel.append(stars, stage, dock);
+    body.append(panel);
+
+    function showStatus(text) {
+      if (token !== loadToken) return;
+      status.textContent = text;
+      status.hidden = !text;
+    }
+    function paintProgress(ratio) {
+      bars.forEach((bar, index) => bar.setAttribute('data-passed', String(index < ratio * bars.length)));
+    }
+    function showLyric(time) {
+      const position = timedLyrics.findIndex(line => time >= line.inicio && time < line.fin);
+      if (position === lyricIndex) return;
+      lyricIndex = position;
+      currentLine.textContent = timedLyrics[position]?.texto || '';
+      previousLine.textContent = position < 0 ? '' : timedLyrics[position - 1]?.texto || '';
+      nextLine.textContent = position < 0 ? '' : timedLyrics[position + 1]?.texto || '';
+    }
+    function listen(index) {
+      const changed = trackIndex !== index;
+      trackIndex = index;
+      const track = dedicationTracks[index];
+      timedLyrics = track.letra || [];
+      lyricIndex = -2;
+      lyrics.hidden = !timedLyrics.length;
+      const name = track.titulo || 'Mensaje de voz';
+      title.textContent = name;
+      panel.setAttribute('data-chapter', track === dedication?.cancion ? 'song' : 'voice');
+      audio.setAttribute('aria-label', name);
+      buttons.forEach((button, chapter) => button.setAttribute('aria-current', chapter === index ? 'step' : 'false'));
+      const amplitudes = track.onda || [];
+      bars = amplitudes.map((amplitude, barIndex) => {
+        const bar = document.createElement('span');
+        bar.style.transform = `rotate(${barIndex * 360 / amplitudes.length}deg)`;
+        const line = document.createElement('span');
+        line.style.height = `calc(var(--meter-depth) * ${amplitude / 100})`;
+        bar.append(line);
+        return bar;
+      });
+      waveform.replaceChildren(...bars);
+      waveform.hidden = !bars.length;
+      showStatus('');
+      if (changed) audio.src = track.src;
+      showLyric(changed ? 0 : audio.currentTime);
+      paintProgress(audio.duration > 0 && Number.isFinite(audio.duration) ? audio.currentTime / audio.duration : 0);
+      audio.play().catch(error => {
+        if (trackIndex === index && !['AbortError', 'NotAllowedError'].includes(error.name)) {
+          showStatus('No se pudo reproducir este audio.');
+        }
+      });
+    }
+    audio.addEventListener('playing', () => {
+      panel.setAttribute('data-playing', 'true');
+      showStatus('');
+    });
+    for (const event of ['pause', 'waiting', 'ended', 'error']) {
+      audio.addEventListener(event, () => panel.setAttribute('data-playing', 'false'));
+    }
+    function updatePosition() {
+      if (audio.duration > 0 && Number.isFinite(audio.duration)) paintProgress(audio.currentTime / audio.duration);
+      if (timedLyrics.length) showLyric(audio.currentTime);
+    }
+    audio.addEventListener('timeupdate', updatePosition);
+    audio.addEventListener('seeked', updatePosition);
+    audio.addEventListener('ended', () => {
+      if (token === loadToken && dedicationTracks[trackIndex + 1]) listen(trackIndex + 1);
+    });
+    audio.addEventListener('error', () => showStatus('No se pudo cargar este audio.'));
+    pauseBackgroundMusic();
+    listen(0);
   }
   function bindRecordMotion(disc, audio) {
     audio.addEventListener('playing', () => disc.setAttribute('data-playing', 'true'));
@@ -345,15 +488,56 @@
     if (skyAudio.paused || skyAudio.ended) playSkyTrack();
     else skyAudio.pause();
   });
+  function renderSerenade() {
+    dialog.setAttribute('data-serenade', '');
+    const layout = textElement('div', '', 'serenade-layout');
+    const cover = textElement('div', '', 'serenade-cover');
+    const rose = textElement('img', '', 'serenade-rose');
+    rose.src = 'assets/decor/rose-crimson.png';
+    rose.alt = '';
+    cover.append(rose, textElement('p', 'Una serenata para vos'));
+
+    const reader = textElement('div', '', 'serenade-reader');
+    const note = textElement('div', '', 'serenade-note');
+    note.setAttribute('aria-live', 'polite');
+    note.setAttribute('aria-atomic', 'true');
+    const number = textElement('span', '', 'serenade-number');
+    const reason = textElement('p', '', 'serenade-reason');
+    note.append(number, reason);
+
+    const navigation = textElement('div', '', 'serenade-navigation');
+    const previous = textElement('button', '← Anterior');
+    const next = textElement('button', 'Siguiente →');
+    previous.type = next.type = 'button';
+    navigation.append(previous, next);
+    navigation.hidden = items.length < 2;
+    function showReason(position) {
+      index = (position + items.length) % items.length;
+      number.textContent = `Razón ${index + 1} de ${items.length}`;
+      reason.textContent = items[index].texto;
+    }
+    previous.addEventListener('click', () => showReason(index - 1));
+    next.addEventListener('click', () => showReason(index + 1));
+    navigation.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      showReason(index + (event.key === 'ArrowLeft' ? -1 : 1));
+    });
+    showReason(0);
+    reader.append(note, navigation);
+    layout.append(cover, reader);
+
+    const collection = textElement('details', '', 'serenade-collection');
+    const list = textElement('ol', '', 'serenade-list');
+    for (const item of items) list.append(textElement('li', item.texto));
+    collection.append(textElement('summary', `Leer las ${items.length} razones`), list);
+    body.append(layout, collection);
+  }
   function render() {
     disposeMedia();
     controls.hidden = true;
-    if (currentSection === 'videos' && safeSource(content.audioDedicatoria?.src)) {
-      const audio = createAudio(content.audioDedicatoria.src, 'Audio de la dedicatoria');
-      audio.addEventListener('error', () => {
-        body.append(textElement('p', 'No se pudo cargar la grabación.', 'media-error'));
-      }, { once: true });
-      body.append(audio); return;
+    if (currentSection === 'videos' && dedicationTracks.length) {
+      renderDedication(); return;
     }
     if (currentSection === 'fotos' && !photoPreview && scene?.enterPhotoGalaxy) {
       const gate = textElement('div', '', 'photo-gate');
@@ -370,15 +554,13 @@
       empty.append(symbol, textElement('h3', section.empty), textElement('p', section.detail)); body.append(empty);
       return;
     }
+    if (currentSection === 'motivos') { renderSerenade(); return; }
     if (!['fotos', 'videos'].includes(currentSection)) {
-      const reasons = currentSection === 'motivos' ? textElement('ol', '', 'reasons-list') : null;
-      const list = reasons || body;
       for (const item of items) {
-        const article = textElement(reasons ? 'li' : 'article', '', 'reading-entry');
+        const article = textElement('article', '', 'reading-entry');
         if (item.titulo) article.append(textElement('h3', item.titulo));
-        article.append(textElement('p', item.texto)); list.append(article);
+        article.append(textElement('p', item.texto)); body.append(article);
       }
-      if (reasons) body.append(reasons);
       return;
     }
     const item = items[index], video = currentSection === 'videos';
@@ -415,7 +597,8 @@
   }
   function showDialog(title) {
     $('dialog-title').textContent = title;
-    $('dialog-kicker').textContent = content.brand || 'Nuestro espacio';
+    $('dialog-kicker').textContent = currentSection === 'motivos' && items.length
+      ? 'Para Xio' : content.brand || 'Nuestro espacio';
     dialog.showModal(); dialog.scrollTop = 0; scene?.setSuspended?.(true);
     document.body.style.overflow = 'hidden'; $('dialog-close').focus();
   }
@@ -431,6 +614,7 @@
   function requestOpen(name, trigger) {
     // Inicia el portal en el mismo gesto que autoriza reproducir la canción.
     if (name === 'gustos' && content.gustos?.length) { openSky(trigger); return; }
+    if (name === 'videos' && dedicationTracks.length) { openSection(name, trigger); return; }
     const message = name === 'detalles' && Array.isArray(content.detalles)
       ? content.detalles.find(item => typeof item?.texto === 'string' && item.texto.trim())
       : null;
