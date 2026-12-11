@@ -495,7 +495,7 @@
     const rose = textElement('img', '', 'serenade-rose');
     rose.src = 'assets/decor/rose-crimson.png';
     rose.alt = '';
-    cover.append(rose, textElement('p', 'Una serenata para vos'));
+    cover.append(rose);
 
     const reader = textElement('div', '', 'serenade-reader');
     const note = textElement('div', '', 'serenade-note');
