@@ -48,7 +48,7 @@ Edita únicamente `js/content.js` para agregar contenido. Las rutas parten de `i
 | Recuerdos | `fotos` |
 | Audio | `audioDedicatoria` y `audioDedicatoria.cancion` |
 | Feliz Navidad | `poemas` |
-| Razones para amarte | `motivos` (una entrada con `texto` por razón) |
+| Razones para amarte | `motivos` (una entrada con `texto` por razón) y `musicaMotivos` |
 
 «Right Here» suena desde `assets/audio/right-here.mp3` al entrar en Tus gustos. Toca el disco para pausar o reanudar la canción. Al volver a la galaxia principal, la música de fondo retoma desde el punto en que se pausó si estaba sonando antes del portal.
 

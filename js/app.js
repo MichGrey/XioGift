@@ -234,16 +234,29 @@
     const audio = createAudio(dedicationTracks[0].src, 'Mensaje de voz');
     audio.className = 'dedication-player';
     let trackIndex = 0, bars = [], timedLyrics = [], lyricIndex = -2;
+    let songLocked = dedicationTracks.length > 1;
+    const voiceToggle = textElement('button', 'Reproducir mensaje', 'dedication-chapter dedication-voice-toggle');
+    voiceToggle.type = 'button';
+    const voiceNote = textElement('p', 'La canción empieza al terminar el mensaje.', 'dedication-status');
+    voiceToggle.addEventListener('click', () => {
+      if (!songLocked) return;
+      if (audio.paused) playTrack(0);
+      else audio.pause();
+    });
     const buttons = dedicationTracks.map((track, index) => {
       const button = textElement('button', track.titulo || 'Mensaje de voz', 'dedication-chapter');
       button.type = 'button';
+      button.disabled = index > 0 && songLocked;
       button.addEventListener('click', () => listen(index));
       return button;
     });
     chapters.append(...buttons);
     chapters.hidden = buttons.length < 2;
     const dock = textElement('div', '', 'dedication-dock');
-    dock.append(title, chapters, audio, status);
+    dock.append(title, chapters, audio, status, voiceToggle, voiceNote);
+    audio.controls = !songLocked;
+    audio.hidden = !audio.controls;
+    voiceToggle.hidden = voiceNote.hidden = !songLocked;
     panel.append(stars, stage, dock);
     body.append(panel);
 
@@ -263,7 +276,16 @@
       previousLine.textContent = position < 0 ? '' : timedLyrics[position - 1]?.texto || '';
       nextLine.textContent = position < 0 ? '' : timedLyrics[position + 1]?.texto || '';
     }
+    function playTrack(index) {
+      audio.play().catch(error => {
+        if (trackIndex !== index || error.name === 'AbortError') return;
+        showStatus(error.name === 'NotAllowedError'
+          ? 'Tocá Reproducir para continuar.'
+          : 'No se pudo reproducir este audio.');
+      });
+    }
     function listen(index) {
+      if (token !== loadToken || (index > 0 && songLocked)) return;
       const changed = trackIndex !== index;
       trackIndex = index;
       const track = dedicationTracks[index];
@@ -290,12 +312,11 @@
       if (changed) audio.src = track.src;
       showLyric(changed ? 0 : audio.currentTime);
       paintProgress(audio.duration > 0 && Number.isFinite(audio.duration) ? audio.currentTime / audio.duration : 0);
-      audio.play().catch(error => {
-        if (trackIndex === index && !['AbortError', 'NotAllowedError'].includes(error.name)) {
-          showStatus('No se pudo reproducir este audio.');
-        }
-      });
+      playTrack(index);
     }
+
+    audio.addEventListener('play', () => { voiceToggle.textContent = 'Pausar mensaje'; });
+    audio.addEventListener('pause', () => { voiceToggle.textContent = 'Reproducir mensaje'; });
     audio.addEventListener('playing', () => {
       panel.setAttribute('data-playing', 'true');
       showStatus('');
@@ -310,7 +331,16 @@
     audio.addEventListener('timeupdate', updatePosition);
     audio.addEventListener('seeked', updatePosition);
     audio.addEventListener('ended', () => {
-      if (token === loadToken && dedicationTracks[trackIndex + 1]) listen(trackIndex + 1);
+      if (token !== loadToken || !dedicationTracks[trackIndex + 1]) return;
+      if (songLocked) {
+        songLocked = false;
+        buttons[1].disabled = false;
+        audio.controls = true;
+        audio.hidden = false;
+        if (document.activeElement === voiceToggle) buttons[1].focus();
+        voiceToggle.hidden = voiceNote.hidden = true;
+      }
+      listen(trackIndex + 1);
     });
     audio.addEventListener('error', () => showStatus('No se pudo cargar este audio.'));
     pauseBackgroundMusic();
@@ -531,7 +561,19 @@
     const list = textElement('ol', '', 'serenade-list');
     for (const item of items) list.append(textElement('li', item.texto));
     collection.append(textElement('summary', `Leer las ${items.length} razones`), list);
-    body.append(layout, collection);
+    body.append(layout);
+    const track = content.musicaMotivos;
+    const source = safeSource(track?.src);
+    if (source) {
+      const title = track.titulo || 'Música';
+      const player = textElement('div', '', 'serenade-player');
+      const credits = textElement('div', '', 'serenade-credits');
+      credits.append(textElement('p', title));
+      if (track.artista) credits.append(textElement('span', track.artista));
+      player.append(credits, createAudio(source, title));
+      body.append(player);
+    }
+    body.append(collection);
   }
   function render() {
     disposeMedia();

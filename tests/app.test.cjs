@@ -102,7 +102,7 @@ test('Audio reproduce la voz, cambia a la canción y restaura la música princip
   const [, stage, dock] = panel.children;
   const [orb, lyrics, bursts] = stage.children;
   const [, waveform] = orb.children;
-  const [title, chapters, audio] = dock.children;
+  const [title, chapters, audio, , voiceToggle, voiceNote] = dock.children;
   assert.equal(ids['content-dialog'].attrs['data-dedication'], '');
   assert.equal(lyrics.hidden, true);
   await stage.emit('click', { detail: 1, clientX: 520, clientY: 130 });
@@ -111,6 +111,15 @@ test('Audio reproduce la voz, cambia a la canción y restaura la música princip
   assert.equal(audio.paused, false);
   assert.equal(ids.music.paused, true);
   assert.equal(panel.attrs['data-chapter'], 'voice');
+  assert.equal(chapters.children[1].disabled, true);
+  assert.equal(audio.controls, false);
+  assert.equal(voiceNote.hidden, false);
+  await chapters.children[1].emit('click');
+  assert.equal(audio.src, 'mensaje.ogg');
+  await voiceToggle.emit('click');
+  assert.equal(audio.paused, true);
+  await voiceToggle.emit('click');
+  assert.equal(audio.paused, false);
   audio.currentTime = 4; audio.duration = 8;
   await audio.emit('timeupdate');
   assert.equal(waveform.children[0].attrs['data-passed'], 'true');
@@ -124,6 +133,10 @@ test('Audio reproduce la voz, cambia a la canción y restaura la música princip
   assert.equal(panel.attrs['data-chapter'], 'song');
   assert.equal(panel.attrs['data-playing'], 'true');
   assert.equal(chapters.children[1].attrs['aria-current'], 'step');
+  assert.equal(chapters.children[1].disabled, false);
+  assert.equal(audio.controls, true);
+  assert.equal(voiceToggle.hidden, true);
+  assert.equal(voiceNote.hidden, true);
   assert.equal(ids.music.paused, true);
   assert.equal(lyrics.hidden, false);
   audio.currentTime = 6.5;

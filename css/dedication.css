@@ -328,6 +328,15 @@
   color: var(--accent);
 }
 
+.dedication-chapter:disabled {
+  cursor: default;
+  opacity: .55;
+}
+
+.dedication-voice-toggle {
+  min-height: 44px;
+}
+
 .dialog-body .dedication-player {
   width: min(100%, 445px);
   min-width: 0;

@@ -11,6 +11,11 @@ window.SITE_CONTENT = {
   historia: [],
   palabras: [],
   poemas: [],
+  musicaMotivos: {
+    titulo: 'Pensando en Ti',
+    artista: 'La Santa Grifa',
+    src: 'assets/audio/pensando-en-ti.mp3'
+  },
   motivos: [
     'Tu gran corazón',
     'Tu risa',
