@@ -89,7 +89,7 @@ test('Recuerdos crea una tarjeta por cada foto del álbum', () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
   const fotos = context.window.SITE_CONTENT.fotos;
-  assert.equal(fotos.length, 5);
+  assert.equal(fotos.length, 8);
   for (const photo of fotos) assert.ok(fs.statSync(path.join(root, photo.src)).size > 0);
 
   const { ids, window, frames, rendered } = setup({ fotos }, true);

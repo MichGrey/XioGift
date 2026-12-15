@@ -119,7 +119,10 @@ Ojalá algún día perdonés mi egoísta forma de ser. Lamento todo el desgaste 
     { titulo: 'Juntos en AFK World', src: 'assets/images/recuerdo-02.jpg', descripcion: 'Dos avatares de pelo blanco posan juntos en AFK World.' },
     { titulo: 'Bajo los árboles rosados', src: 'assets/images/recuerdo-03.jpg', descripcion: 'Dos avatares con gorros de osito frente a un puente.' },
     { titulo: 'En rojo y negro', src: 'assets/images/recuerdo-04.jpg', descripcion: 'Dos avatares vestidos de rojo y negro junto a una puerta verde.' },
-    { titulo: 'En morado', src: 'assets/images/recuerdo-05.jpg', descripcion: 'Dos avatares con atuendos morados y negros junto a una puerta verde.' }
+    { titulo: 'En morado', src: 'assets/images/recuerdo-05.jpg', descripcion: 'Dos avatares con atuendos morados y negros junto a una puerta verde.' },
+    { titulo: 'Entre luces y regalos', src: 'assets/images/recuerdo-06.jpg', descripcion: 'Dos avatares posan entre globos, regalos y destellos morados.' },
+    { titulo: 'Con gorros de osito', src: 'assets/images/recuerdo-07.jpg', descripcion: 'Dos avatares con gorros de osito a juego y un resplandor dorado.' },
+    { titulo: 'Una partida de 21', src: 'assets/images/recuerdo-08.jpg', descripcion: 'Un avatar al otro lado de una mesa de juego, con pantallas y marcadores de puntaje.' }
   ],
   videos: [],
   audioDedicatoria: {
