@@ -70,6 +70,56 @@
     ]);
   }
 
+  function rabbit(count) {
+    const fur = [1, .86, .66], cream = [1, .96, .85], pink = [.94, .52, .61];
+    const dark = [.28, .15, .24];
+    return sampleParts(count, [
+      [23, fur, () => ellipsoid(0, 1.04, .18, 1.19, .96, .85)],
+      [19, fur, () => ellipsoid(0, -.63, -.19, .93, 1.17, .8)],
+      [18, fur, () => { const s = side(); return ellipsoid(s * .58, 2.43, .07, .31, 1.13, .31, -s * .17); }],
+      [7, pink, () => { const s = side(); return ellipsoid(s * .61, 2.5, .34, .17, .84, .08, -s * .17); }],
+      [7, cream, () => ellipsoid(0, -.55, .52, .59, .74, .24)],
+      [10, fur, () => ellipsoid(side() * .65, -1.66, .39, .46, .29, .64)],
+      [6, cream, () => ellipsoid(side() * .52, -.68, .65, .24, .47, .27)],
+      [5, cream, () => ellipsoid(1.04, -1.2, -.63, .4, .39, .42)],
+      [4, cream, () => ellipsoid(side() * .24, .74, .93, .29, .21, .19)],
+      [3, dark, () => ellipsoid(side() * .49, 1.18, .94, .139, .182, .074)],
+      [1.5, cream, () => ellipsoid(side() * .49 - .035, 1.24, 1, .038, .045, .014)],
+      [1.5, pink, () => ellipsoid(0, .88, 1.09, .12, .077, .046)],
+      [1, cream, () => ellipsoid(side() * .048, .58, 1.09, .044, .087, .028)]
+    ]);
+  }
+
+  function axolotl(count) {
+    const pink = [1, .58, .76], pale = [1, .77, .86], gill = [.89, .24, .53];
+    const dark = [.24, .12, .28], shine = [1, .96, .96];
+    return sampleParts(count, [
+      [29, pink, () => ellipsoid(0, .9, .34, 1.57, .98, .91)],
+      [18, pink, () => ellipsoid(0, -.62, -.12, .99, 1.15, .86)],
+      [10, pale, () => ellipsoid(0, -.65, .57, .67, .81, .29)],
+      [17, gill, () => {
+        const s = side(), branch = Math.floor(Math.random() * 3), t = Math.random();
+        const fluff = (Math.random() - .5) * Math.sin(Math.PI * t) * .49;
+        return { position: [s * (1.14 + t * (1.53 - branch * .24) + fluff * .36),
+          .44 + branch * .49 + t * (.16 + branch * .41) + fluff, .23 + t * .3 + fluff * .37],
+        light: .82 + .18 * t };
+      }],
+      [9, pink, () => ellipsoid(side() * .99, -.7, .22, .39, .61, .38, side() * .18)],
+      [7, pale, () => ellipsoid(side() * .68, -1.48, .43, .43, .25, .39)],
+      [8, pink, () => {
+        const t = Math.random(), fin = (Math.random() * 2 - 1) * Math.sin(t * Math.PI);
+        return { position: [.59 + t * 1.99, -1.41 + t * t * 1.19 + fin * .4, -.51 - t * .5 + fin * .26], light: .9 + t * .1 };
+      }],
+      [3, dark, () => ellipsoid(side() * .58, 1.02, 1.2, .14, .18, .075)],
+      [1.5, shine, () => ellipsoid(side() * .58 - .037, 1.08, 1.27, .044, .044, .019)],
+      [3, gill, () => ellipsoid(side() * .82, .77, 1.09, .19, .09, .047)],
+      [1.5, dark, () => {
+        const t = Math.random() * 2 - 1;
+        return { position: [t * .22, .69 + t * t * .1, 1.25], light: 1 };
+      }]
+    ]);
+  }
+
   function teddy(count) {
     const brown = [.72, .36, .15], tan = [.86, .58, .32], dark = [.075, .04, .022];
     return sampleParts(count, [
@@ -148,7 +198,9 @@
       { name: 'Corazón', make: heart, size: .12 },
       { name: 'Rosa', make: rose, size: .12, solid: true },
       { name: 'Gato blanco', make: whiteCat, size: .15, solid: true, facesViewer: true },
-      { name: 'Oso de peluche', make: teddy, size: .15, solid: true }
+      { name: 'Oso de peluche', make: teddy, size: .15, solid: true },
+      { name: 'Conejo', make: rabbit, size: .16, solid: true, facesViewer: true },
+      { name: 'Ajolote rosa', make: axolotl, size: .16, solid: true, facesViewer: true }
     ];
     const generated = figures.map(figure => figure.make(count));
     return {

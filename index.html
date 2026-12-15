@@ -7,24 +7,25 @@
   <meta name="description" content="Galaxia interactiva de partículas, figuras y recuerdos.">
   <title>Nuestro universo</title>
   <link rel="icon" href="assets/rose.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/styles.css?v=ramo-y-ositos">
+  <link rel="stylesheet" href="css/styles.css?v=recuerdos-locales">
   <link rel="stylesheet" href="css/apology.css?v=escucha">
   <link rel="stylesheet" href="css/dedication.css?v=voz-primero">
   <link rel="stylesheet" href="css/serenade.css?v=pensando-en-ti">
   <link rel="stylesheet" href="css/christmas.css?v=jingle-bell-rock">
   <link rel="stylesheet" href="css/family.css?v=saltar-audio-familia">
-  <link rel="stylesheet" href="css/songs.css?v=lista-canciones">
+  <link rel="stylesheet" href="css/songs.css?v=tonos-por-cancion">
   <script defer src="assets/vendor/three.min.js"></script>
-  <script defer src="js/content.js?v=canciones-seis-pistas"></script>
-  <script defer src="js/shapes.js?v=gato-blanco"></script>
+  <script defer src="js/content.js?v=tonos-por-cancion"></script>
+  <script defer src="js/shapes.js?v=conejo-ajolote"></script>
   <script defer src="js/roses.js?v=garden-audio-5"></script>
   <script defer src="js/portal.js?v=garden-audio-5"></script>
-  <script defer src="js/photo-galaxy.js?v=cielo-1"></script>
+  <script defer src="js/photo-galaxy.js?v=recuerdos-locales"></script>
   <script defer src="js/scene.js?v=gato-blanco"></script>
-  <script defer src="js/app.js?v=saltar-audio-familia"></script>
+  <script defer src="js/app.js?v=tonos-y-recuerdos"></script>
 </head>
 <body>
   <canvas id="universe" tabindex="0" aria-label="Galaxia 3D. Arrastra para girar; clic derecho o Mayús y arrastre para desplazar; rueda para acercar. Pulsa Tab para explorar las tarjetas."></canvas>
+  <div id="local-photo-layer" aria-hidden="true"></div>
   <main id="scene-area" aria-label="Galaxia interactiva de partículas">
     <div id="start-overlay">
       <span class="entry-star" aria-hidden="true">✦</span>
@@ -51,6 +52,7 @@
     <div class="photo-hud" id="photo-hud" hidden>
       <button class="secondary-button" id="return-galaxy" type="button">Volver a nuestro universo</button>
       <p id="photo-galaxy-caption"></p>
+      <button class="primary-button" id="open-recall" type="button" hidden>Ver fotos</button>
       <button class="secondary-button" id="photo-music-toggle" type="button" hidden>Reproducir música</button>
     </div>
     <div class="photo-focus-controls" id="photo-focus-controls" hidden>

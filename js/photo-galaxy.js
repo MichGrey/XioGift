@@ -11,11 +11,15 @@
     const target = new THREE.Vector3(), images = [], textures = new Set(), geometries = new Set(), materials = new Set();
     function source(value) { try { return typeof value === 'string' && ['http:', 'https:', 'file:'].includes(new URL(value, document.baseURI).protocol) ? value : null; } catch { return null; } }
     const entries = (Array.isArray(photos) ? photos : []).filter(photo => photo && source(photo.src));
-    function load(src, texture, complete) {
+    // Al abrir un archivo local, WebGL puede rechazar las imágenes aunque HTML pueda mostrarlas.
+    const localLayer = document.baseURI.startsWith('file:') && entries.length ? document.getElementById('local-photo-layer') : null;
+    function load(src, complete) {
       const image = document.createElement('img'); image.decoding = 'async'; images.push(image);
-      if (/^https?:/i.test(src)) image.crossOrigin = 'anonymous';
-      image.addEventListener('load', () => { if (disposed) return; texture.image = image; texture.needsUpdate = true; complete?.(image); api.onReady?.(); }, { once: true });
-      image.addEventListener('error', () => { if (!disposed) api.onReady?.(); }, { once: true }); image.src = src;
+      if (!localLayer && /^https?:/i.test(src)) image.crossOrigin = 'anonymous';
+      image.addEventListener('load', () => { if (disposed) return; complete(image); api.onReady?.(); }, { once: true });
+      image.addEventListener('error', () => { if (!disposed) api.onReady?.(); }, { once: true });
+      image.src = src;
+      return image;
     }
     function placeholder() {
       const canvas = document.createElement('canvas'); canvas.width = 480; canvas.height = 360;
@@ -28,25 +32,55 @@
       return canvas;
     }
     const length = entries.length || 8;
+    const planeWidth = 4.8, planeHeight = 3.6;
     // Las texturas personales solo se cargan al visitar esta galaxia.
     for (let i = 0; i < length; i++) {
-      const texture = new THREE.CanvasTexture(placeholder(i)); textures.add(texture);
-      const geometry = new THREE.PlaneGeometry(4.8, 3.6); geometries.add(geometry);
-      const material = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide, toneMapped: false, transparent: true }); materials.add(material);
+      const texture = localLayer ? null : new THREE.CanvasTexture(placeholder());
+      if (texture) textures.add(texture);
+      const geometry = new THREE.PlaneGeometry(planeWidth, planeHeight); geometries.add(geometry);
+      const material = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide, toneMapped: false, transparent: true, visible: !localLayer }); materials.add(material);
       const mesh = new THREE.Mesh(geometry, material);
       const angle = i / Math.min(length, 12) * Math.PI * 2 + .35, ring = Math.floor(i / 12), radius = 10 + ring * 6;
       mesh.position.set(Math.sin(angle) * radius, 2 + Math.sin(i * 2.4) * 2.5 + (ring % 2) * 2, Math.cos(angle) * radius);
       mesh.userData = { photoIndex: entries.length ? i : null, baseY: mesh.position.y, phase: i * 1.7 }; group.add(mesh);
-      if (entries[i]) load(entries[i].src, texture, image => {
+      if (!entries[i]) continue;
+      const image = load(entries[i].src, image => {
+        if (texture) { texture.image = image; texture.needsUpdate = true; }
         const ratio = image.naturalWidth / image.naturalHeight;
         if (Number.isFinite(ratio) && ratio > 0) mesh.scale.set(ratio > 4 / 3 ? 1 : ratio / (4 / 3), ratio > 4 / 3 ? (4 / 3) / ratio : 1, 1);
+      });
+      if (localLayer) {
+        image.alt = entries[i].descripcion || entries[i].titulo || '';
+        image.hidden = true;
+        localLayer.append(image);
+      }
+    }
+    // Convierte los píxeles de cada imagen al plano de Three.js y de ahí a la pantalla.
+    const photoToWorld = new THREE.Matrix4().makeScale(planeWidth / 480, -planeHeight / 360, 1);
+    photoToWorld.setPosition(-planeWidth / 2, planeHeight / 2, 0);
+    const toScreen = new THREE.Matrix4(), transform = new THREE.Matrix4(), center = new THREE.Vector3();
+    function projectLocalPhotos(aspect, height) {
+      scene.updateMatrixWorld();
+      camera.updateMatrixWorld();
+      const halfWidth = aspect * height / 2, halfHeight = height / 2;
+      toScreen.set(halfWidth, 0, 0, halfWidth, 0, -halfHeight, 0, halfHeight, 0, 0, 1, 0, 0, 0, 0, 1)
+        .multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
+      group.children.forEach((mesh, i) => {
+        const image = images[i];
+        const depth = -center.setFromMatrixPosition(mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z;
+        image.hidden = depth <= camera.near;
+        if (image.hidden) return;
+        transform.multiplyMatrices(toScreen, mesh.matrixWorld).multiply(photoToWorld);
+        image.style.transform = `matrix3d(${transform.elements.map(value => value / depth).join(',')})`;
+        image.style.zIndex = String(Math.round((camera.far - depth) * 1000));
+        image.style.opacity = String(mesh.material.opacity);
       });
     }
     const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
     function photoDestination() {
       const mesh = focus.mesh, halfFov = Math.tan(camera.fov * Math.PI / 360);
       const heightFraction = Math.max(.45, Math.min(.72, 1 - 250 / viewportHeight));
-      const fit = Math.max(3.6 * mesh.scale.y / (2 * halfFov * heightFraction), 4.8 * mesh.scale.x / (2 * halfFov * camera.aspect * .84)) / focus.zoom;
+      const fit = Math.max(planeHeight * mesh.scale.y / (2 * halfFov * heightFraction), planeWidth * mesh.scale.x / (2 * halfFov * camera.aspect * .84)) / focus.zoom;
       const position = mesh.position.clone().addScaledVector(focus.normal, fit);
       const quaternion = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(position, mesh.position, camera.up));
       return { position, quaternion };
@@ -94,6 +128,7 @@
           mesh.material.opacity += (opacity - mesh.material.opacity) * (delta ? 1 - Math.exp(-delta * 3) : 1);
           mesh.material.depthWrite = !focus || selected;
         });
+        if (localLayer) projectLocalPhotos(aspect, height);
       },
       rotate(dx, dy = 0) { if (focus) return; yaw -= dx * .005; pitch = Math.max(-1.15, Math.min(1.15, pitch + dy * .005)); },
       pan(dx, dy, height) {
@@ -110,6 +145,7 @@
       },
       dispose() {
         disposed = true; images.forEach(image => image.removeAttribute('src'));
+        localLayer?.replaceChildren();
         textures.forEach(texture => texture.dispose()); geometries.forEach(geometry => geometry.dispose()); materials.forEach(material => material.dispose());
       }
     };

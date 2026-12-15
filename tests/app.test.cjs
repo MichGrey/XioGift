@@ -40,7 +40,7 @@ function setup(content, withScene = false, viewport = {}) {
     button.dataset.section = name;
     return button;
   });
-  document = { body: new Element('body'), baseURI: 'http://localhost/', activeElement: buttons[0], hidden: false,
+  document = { body: new Element('body'), baseURI: viewport.baseURI || 'http://localhost/', activeElement: buttons[0], hidden: false,
     getElementById: id => ids[id], querySelectorAll: () => buttons, createElement: tag => new Element(tag), listeners: {},
     addEventListener(name, callback) { this.listeners[name] = callback; }, removeEventListener() {} };
   let nextFrame = 1;
@@ -105,6 +105,32 @@ test('Recuerdos crea una tarjeta por cada foto del álbum', () => {
   const cards = rendered.scene.getObjectByName('FloatingPhotos').children;
   assert.equal(cards.length, fotos.length);
   assert.ok(cards.every((card, i) => card.userData.photoIndex === i));
+  assert.equal(ids['open-recall'].hidden, false);
+  ids['open-recall'].emit('click');
+  assert.equal(window.Universe.photoFocused, true);
+  assert.equal(ids['photo-focus-count'].textContent, `1 / ${fotos.length}`);
+  window.Universe.destroy();
+});
+test('Recuerdos proyecta imágenes HTML al abrir el sitio desde file://', async () => {
+  const fotos = [{ src: 'assets/images/recuerdo-01.jpg', titulo: 'Un ramo de rosas' }];
+  const { window, ids, THREE } = setup({ fotos }, true, { baseURI: 'file:///C:/Xio/index.html' });
+  const garden = window.PhotoGalaxy.create(THREE, false, fotos);
+  const layer = ids['local-photo-layer'];
+  const [image] = layer.children;
+  const [card] = garden.scene.getObjectByName('FloatingPhotos').children;
+  image.naturalWidth = 1280;
+  image.naturalHeight = 900;
+  await image.emit('load');
+  garden.update(0, 16 / 9, 900);
+  assert.equal(card.material.map, null);
+  assert.equal(card.material.visible, false);
+  assert.equal(image.src, fotos[0].src);
+  assert.equal(image.hidden, false);
+  assert.match(image.style.transform, /^matrix3d\(/);
+  const center = card.position.clone().project(garden.camera);
+  assert.equal(garden.pick((1 + center.x) * 800, (1 - center.y) * 450, 1600, 900), 0);
+  garden.dispose();
+  assert.equal(layer.children.length, 0);
   window.Universe.destroy();
 });
 test('Audio reproduce la voz, cambia a la canción y restaura la música principal', async () => {
@@ -311,13 +337,20 @@ test('Nuestras canciones cambia de pista y restaura la música principal al cerr
   for (const track of content.canciones) assert.ok(fs.statSync(path.join(root, track.src)).size > 0);
   assert.equal(audio.controls, false);
   assert.equal(audio.hidden, true);
+  assert.equal(booth.attrs['data-tone'], 'lavanda');
   const [second] = list.children[1].children;
   await second.emit('click');
   assert.equal(audio.src, content.canciones[1].src);
   assert.equal(booth.attrs['data-playing'], 'true');
+  assert.equal(booth.attrs['data-tone'], 'rosa');
   assert.equal(ids.music.paused, true);
   await second.emit('click');
   assert.equal(booth.attrs['data-playing'], 'false');
+  assert.equal(booth.attrs['data-tone'], 'rosa');
+  const [last] = list.children[5].children;
+  await last.emit('click');
+  assert.equal(audio.src, content.canciones[5].src);
+  assert.equal(booth.attrs['data-tone'], 'verde');
   await ids['dialog-close'].emit('click');
   assert.equal(audio.src, '');
   assert.equal(ids.music.paused, false);
@@ -587,12 +620,12 @@ test('La escena dibuja, permite pausar y se detiene en una pestaña oculta', () 
   document.hidden = false; document.listeners.visibilitychange(); assert.equal(frames.size, 1);
   window.Universe.destroy(); assert.equal(frames.size, 0);
 });
-test('Las cuatro figuras tienen coordenadas y colores válidos', () => {
+test('Las seis figuras tienen coordenadas y colores válidos', () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/shapes.js'), 'utf8'), context);
   const shapes = context.window.GalaxyShapes.create(6000);
-  assert.equal(shapes.positions.length, 4);
-  assert.deepEqual(Array.from(shapes.names), ['Corazón', 'Rosa', 'Gato blanco', 'Oso de peluche']);
+  assert.equal(shapes.positions.length, 6);
+  assert.deepEqual(Array.from(shapes.names), ['Corazón', 'Rosa', 'Gato blanco', 'Oso de peluche', 'Conejo', 'Ajolote rosa']);
   for (let i = 0; i < shapes.names.length; i++) {
     assert.equal(shapes.positions[i].length, 18000);
     assert.ok(shapes.positions[i].every(Number.isFinite));
@@ -614,7 +647,7 @@ test('La galaxia cambia de figura automáticamente y se suspende después del ac
   ids['dialog-close'].emit('click'); step(); assert.equal(frames.size, 1);
   let sawTeddy = false;
   const visited = new Set();
-  let catFacedCamera = false;
+  const facedCamera = new Set();
   for (let i = 0; i < 600; i++) {
     step();
     visited.add(window.Universe.shape);
@@ -623,18 +656,19 @@ test('La galaxia cambia de figura automáticamente y se suspende después del ac
       assert.equal(rendered.scene.getObjectByName('MorphFigure').material.blending, THREE.NormalBlending, 'El café del oso no se blanquea con mezcla aditiva');
       assert.equal(rendered.scene.getObjectByName('MorphFigure').material.toneMapped, false);
     }
-    if (window.Universe.shape === 2 && window.Universe.targetShape === 2 && !catFacedCamera) {
+    const shape = window.Universe.shape;
+    if ([2, 4, 5].includes(shape) && window.Universe.targetShape === shape && !facedCamera.has(shape)) {
       const figure = rendered.scene.getObjectByName('MorphFigure');
       const front = new THREE.Vector3(0, 0, 1).applyQuaternion(figure.quaternion);
       const towardCamera = rendered.camera.position.clone().sub(figure.position).normalize();
       assert.ok(front.dot(towardCamera) > .95);
       assert.ok(rendered.scene.getObjectByName('UniverseCards').children.some(card => !card.material.depthWrite));
-      catFacedCamera = true;
+      facedCamera.add(shape);
     }
   }
   assert.equal(sawTeddy, true);
-  assert.equal(visited.size, 4, 'El ciclo completo recorre las cuatro figuras sin botón');
-  assert.equal(catFacedCamera, true);
+  assert.equal(visited.size, 6, 'El ciclo completo recorre las seis figuras sin botón');
+  assert.deepEqual([...facedCamera], [2, 4, 5]);
   window.Universe.destroy();
 });
 test('Inicia una transformación cada cinco segundos, incluyendo el tiempo de transición', () => {
@@ -642,10 +676,10 @@ test('Inicia una transformación cada cinco segundos, incluyendo el tiempo de tr
   let time = 100;
   const step = () => { const [id, fn] = frames.entries().next().value; frames.delete(id); time += 40; fn(time); };
   ids['enter-button'].emit('click'); step();
-  for (let change = 1; change <= 4; change++) {
+  for (let change = 1; change <= 6; change++) {
     for (let i = 0; i < 124; i++) step();
-    assert.equal(window.Universe.targetShape, (change - 1) % 4, 'No cambia antes de cinco segundos');
-    step(); assert.equal(window.Universe.targetShape, change % 4, 'Cambia a los cinco segundos');
+    assert.equal(window.Universe.targetShape, (change - 1) % 6, 'No cambia antes de cinco segundos');
+    step(); assert.equal(window.Universe.targetShape, change % 6, 'Cambia a los cinco segundos');
   }
   window.Universe.destroy();
 });
@@ -776,6 +810,7 @@ test('El portal lleva al jardín y la canción se pausa allí y retoma al regres
   assert.equal(window.Universe.enterPhotoGalaxy(), false, 'Evita viajes duplicados');
   advance(90);
   assert.equal(window.Universe.mode, 'photos'); assert.equal(ids['photo-hud'].hidden, false);
+  assert.equal(ids['open-recall'].hidden, true);
   assert.equal(rendered.scene.name, 'PhotoGalaxy'); assert.equal(ids.universe.attrs['data-world'], 'photos');
   assert.equal(rendered.scene.getObjectByName('RoseGarden3D'), undefined);
   const photos = rendered.scene.getObjectByName('FloatingPhotos'); assert.equal(photos.children.length, 8);

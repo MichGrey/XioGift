@@ -18,7 +18,7 @@ Abre http://127.0.0.1:3000. Detén el servidor con Ctrl+C. Puedes cambiar el pue
 index.html            Estructura y elementos accesibles
 css/styles.css        Estilo visual y adaptación móvil
 js/content.js         Todo el contenido personalizable
-js/shapes.js          Las cuatro figuras de partículas y sus colores
+js/shapes.js          Las seis figuras de partículas y sus colores
 js/roses.js           Rosas en el mundo 3D, materiales y mezcla 60/40
 js/portal.js          Túnel de partículas y aros para viajar entre escenas
 js/photo-galaxy.js    Galaxia de recuerdos y fotografías flotantes
@@ -93,7 +93,7 @@ La paleta da protagonismo al morado con estrellas violetas, tarjetas lavanda y a
 - Arrastra con el botón izquierdo para girar horizontal y verticalmente. Clic derecho o Mayús + arrastre desplaza la vista. La rueda acerca o aleja. Tras mover manualmente, la órbita deja de girar sola para respetar la vista elegida.
 - Las teclas izquierda/derecha y arriba/abajo controlan los dos ejes. Tab permite acceder a las tarjetas sin mostrar un menú de secciones.
 - Al tocar una tarjeta, la cámara recorre un arco exterior y se coloca de frente antes de mostrar su contenido. Al cerrar vuelve a la vista anterior. La trayectoria mantiene una distancia horizontal mínima de 21 unidades al centro; la tarjeta enfocada es opaca y escribe en el búfer de profundidad para que las figuras no se vean a través de ella.
-- La figura central rota y cambia automáticamente en el orden corazón, rosa, gato blanco y oso de peluche. Cada transformación dura 2,2 segundos y empieza cada 5 segundos. Al aparecer, el gato gira hacia la cámara para mostrar su cara.
+- La figura central rota y cambia automáticamente en el orden corazón, rosa, gato blanco, oso de peluche, conejo y ajolote rosa. Cada transformación dura 2,2 segundos y empieza cada 5 segundos. El gato, el conejo y el ajolote giran hacia la cámara al aparecer.
 - Las galerías aceptan botones y teclas izquierda/derecha. Las fotos también aceptan deslizamiento horizontal; los videos tienen controles nativos.
 - La tarjeta Recuerdos muestra Entrar en la galaxia. El portal reproduce el audio local de Kirby y espera tres segundos más después de que termine; no tiene barra de carga. Lleva a una segunda escena con la imagen de un jardín de rosas como fondo, sin arbustos, sendero ni rosas modelados en 3D. La galaxia principal conserva su escenario.
 - Desde Tus gustos, sube por las nubes hasta «Viaje por tu mente». Arrastra con el mouse o usa las flechas para girar las imágenes, y usa + y − para ajustar el zoom. Toca una imagen para verla a pantalla completa y sal con la X o Escape. El disco gira mientras suena «Right Here».

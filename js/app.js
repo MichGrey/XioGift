@@ -7,6 +7,7 @@
   const controls = $('gallery-controls'), music = $('music');
   const portalAudio = $('portal-audio');
   const photoMusic = $('photo-music'), photoMusicToggle = $('photo-music-toggle');
+  const openRecall = $('open-recall');
   const apology = $('apology-ocean'), envelope = $('apology-envelope');
   const letter = $('apology-letter'), envelopeSound = $('apology-sound');
   const apologyReturn = $('apology-return');
@@ -637,6 +638,7 @@
     function syncPlayback() {
       const playing = !audio.paused && !audio.ended;
       booth.setAttribute('data-playing', String(playing));
+      booth.setAttribute('data-tone', songTracks[selected].tono || '');
       buttons.forEach((button, trackIndex) => {
         const current = selected === trackIndex;
         const pause = current && playing;
@@ -1070,7 +1072,9 @@
       $('motion-toggle').disabled = portal;
       $('brand-name').textContent = photos ? 'Jardín de recuerdos' : content.brand || 'Nuestro universo';
       $('portal-label').textContent = destination === 'main' ? 'Volviendo a nuestro universo' : 'Cruzando hacia los recuerdos';
-      $('photo-galaxy-caption').textContent = (content.fotos || []).some(item => item && safeSource(item.src)) ? 'Toca una fotografía para verla de cerca' : 'Las fotografías aparecerán aquí cuando estén listas';
+      const hasPhotos = Array.isArray(content.fotos) && content.fotos.some(item => item && safeSource(item.src));
+      openRecall.hidden = !hasPhotos;
+      $('photo-galaxy-caption').textContent = hasPhotos ? 'Toca una fotografía para verla de cerca' : 'Las fotografías aparecerán aquí cuando estén listas';
       if (photos) $('return-galaxy').focus();
       if (mode === 'main') returnFocus?.focus();
     };
@@ -1090,6 +1094,7 @@
     };
   }
   $('return-galaxy').addEventListener('click', () => scene?.leavePhotoGalaxy());
+  openRecall.addEventListener('click', () => scene?.focusPhoto(0));
   $('photo-previous').addEventListener('click', () => scene?.changePhoto(-1));
   $('photo-next').addEventListener('click', () => scene?.changePhoto(1));
   $('photo-unfocus').addEventListener('click', () => scene?.leavePhotoFocus());

@@ -17,6 +17,22 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
 #universe[data-world="photos"] {
   background: #180e24 url("../assets/decor/rose-garden.png") center / cover no-repeat;
 }
+#local-photo-layer {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+#universe[data-world="photos"] + #local-photo-layer { display: block; }
+#local-photo-layer img {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 480px;
+  height: 360px;
+  transform-origin: 0 0;
+}
 .interests-sky {
   position: fixed;
   inset: 0;
