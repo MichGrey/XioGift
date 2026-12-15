@@ -306,7 +306,7 @@ test('Nuestras canciones cambia de pista y restaura la música principal al cerr
   const [, player] = booth.children;
   const [list, audio] = player.children;
   assert.deepEqual(list.children.map(row => row.children[0].children[1].children[0].textContent), [
-    'Right Here', 'Otra Vez Te Soñé', 'Pastel Con Nutella', 'Star Shopping'
+    'Right Here', 'Otra Vez Te Soñé', 'Pastel Con Nutella', 'Star Shopping', '¿Hasta Dónde Te Quiero?', 'Æternum'
   ]);
   for (const track of content.canciones) assert.ok(fs.statSync(path.join(root, track.src)).size > 0);
   assert.equal(audio.controls, false);
@@ -363,11 +363,13 @@ test('Tu familia continúa del audio a la canción y restaura la música de la g
   const [stage, dock] = album.children;
   const [, , featured] = stage.children;
   const [previous, strip, next, toolbar] = dock.children;
-  const [count, toggle, , audio] = toolbar.children;
+  const [count, toggle, skip, , audio] = toolbar.children;
   assert.equal(ids['content-dialog'].attrs['data-family'], '');
   assert.equal(ids.music.paused, true);
   assert.equal(audio.paused, false);
   assert.equal(audio.src, content.familia.audio);
+  assert.equal(skip.hidden, false);
+  assert.equal(skip.textContent, 'Saltar audio y escuchar canción');
   assert.equal(featured.children[0].src, content.familia.fotos[0].src);
 
   await previous.emit('click');
@@ -394,6 +396,7 @@ test('Tu familia continúa del audio a la canción y restaura la música de la g
 
   await audio.emit('ended');
   assert.equal(audio.src, content.familia.cancion.src);
+  assert.equal(skip.hidden, true);
   assert.equal(audio.paused, false);
   assert.equal(toggle.attrs['aria-label'], 'Pausar Eso Que Tú Me Das');
   assert.equal(ids.music.paused, true);
@@ -411,6 +414,17 @@ test('Tu familia continúa del audio a la canción y restaura la música de la g
   assert.equal(document.activeElement, card);
   await audio.emit('ended');
   assert.equal(audio.src, '');
+
+  await card.emit('click');
+  const [, reopenedDock] = ids['dialog-body'].children[0].children;
+  const [, reopenedToggle, reopenedSkip, , reopenedAudio] = reopenedDock.children[3].children;
+  assert.equal(reopenedAudio.src, content.familia.audio);
+  reopenedSkip.focus();
+  await reopenedSkip.emit('click');
+  assert.equal(reopenedAudio.src, content.familia.cancion.src);
+  assert.equal(reopenedAudio.paused, false);
+  assert.equal(reopenedSkip.hidden, true);
+  assert.equal(document.activeElement, reopenedToggle);
 });
 test('Feliz Navidad abre la carta con Jingle Bell Rock y restaura la música principal', async () => {
   const context = vm.createContext({ window: {} });

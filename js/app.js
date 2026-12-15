@@ -886,9 +886,11 @@
     audio.controls = false;
     const toggle = textElement('button', 'Reproducir audio', 'family-audio');
     toggle.type = 'button';
+    const skip = textElement('button', 'Saltar audio y escuchar canción', 'family-skip-audio');
+    skip.type = 'button';
     const status = textElement('span', '', 'family-audio-status');
     status.setAttribute('role', 'status');
-    toolbar.append(toggle, status, audio);
+    toolbar.append(toggle, skip, status, audio);
     const updateAudio = () => {
       const track = tracks[trackIndex];
       const playing = !audio.paused && !audio.ended;
@@ -897,6 +899,7 @@
       toggle.title = track.title;
       toggle.setAttribute('aria-label', `${action} ${track.title}`);
       toggle.setAttribute('data-playing', String(playing));
+      skip.hidden = trackIndex + 1 >= tracks.length;
     };
     const playAudio = (requested = false) => {
       status.textContent = '';
@@ -906,15 +909,18 @@
         }
       });
     };
-    for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, updateAudio);
-    audio.addEventListener('ended', () => {
+    function playNextTrack(requested = false) {
       if (activeMedia !== audio || !dialog.open || trackIndex + 1 >= tracks.length) return;
       const track = tracks[++trackIndex];
       audio.src = track.src;
       audio.setAttribute('aria-label', track.title);
+      if (document.activeElement === skip) toggle.focus({ preventScroll: true });
       updateAudio();
-      playAudio();
-    });
+      playAudio(requested);
+    }
+    for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, updateAudio);
+    audio.addEventListener('ended', () => playNextTrack());
+    skip.addEventListener('click', () => playNextTrack(true));
     toggle.addEventListener('click', () => { if (audio.paused || audio.ended) playAudio(true); else audio.pause(); });
     updateAudio();
     playAudio();

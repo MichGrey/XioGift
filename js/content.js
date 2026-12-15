@@ -43,7 +43,9 @@ Te deseo una muy feliz Navidad, Xiomara.` }],
     { titulo: 'Right Here', src: 'assets/audio/canciones/right-here.mp3' },
     { titulo: 'Otra Vez Te Soñé', src: 'assets/audio/canciones/otra-vez-te-sone.mp3' },
     { titulo: 'Pastel Con Nutella', src: 'assets/audio/canciones/pastel-con-nutella.mp3' },
-    { titulo: 'Star Shopping', src: 'assets/audio/canciones/star-shopping.mp3' }
+    { titulo: 'Star Shopping', src: 'assets/audio/canciones/star-shopping.mp3' },
+    { titulo: '¿Hasta Dónde Te Quiero?', src: 'assets/audio/canciones/hasta-donde-te-quiero.mp3' },
+    { titulo: 'Æternum', src: 'assets/audio/canciones/aeternum.mp3' }
   ],
   motivos: [
     'Tu gran corazón',
