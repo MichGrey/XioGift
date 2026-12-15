@@ -30,6 +30,19 @@
 #content-dialog[data-journey] #dialog-title { font: 400 clamp(19px, 2.4vw, 29px)/1.15 var(--serif); }
 #content-dialog[data-journey] .close-button { min-width: 44px; min-height: 44px; background: #101521e8; }
 #content-dialog[data-journey] button:focus-visible { outline-color: #ffdb9b; }
+#content-dialog[data-journey]:has(.journey-music) .dialog-header > div { max-width: calc(100% - 168px); }
+
+.journey-music {
+  position: fixed;
+  z-index: 4;
+  top: max(16px, env(safe-area-inset-top));
+  right: calc(clamp(16px, 5vw, 70px) + 54px);
+  min-height: 44px;
+  color: #fff6e9;
+  border-color: #ffda9f86;
+  background: #101521e8;
+}
+.journey-music:hover { background: #2b324b; }
 
 .journey-stage {
   position: relative;

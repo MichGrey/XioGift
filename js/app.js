@@ -756,13 +756,13 @@
       dialog.scrollTop = 0;
     });
     stage.append(preview, letters);
-    attachLetterMusic(stage, open, content.musicaNavidad, 'christmas-music');
+    attachSectionMusic(stage, content.musicaNavidad, 'christmas-music', open);
     body.append(stage);
   }
-  function attachLetterMusic(container, open, track, className) {
+  function attachSectionMusic(container, track, className, startButton) {
     const source = safeSource(track?.src);
     if (!source) return;
-    const title = track.titulo || 'Música de la carta';
+    const title = track.titulo || 'Música de fondo';
     const audio = createAudio(source, title);
     audio.controls = false;
     audio.hidden = true;
@@ -771,7 +771,7 @@
 
     const toggle = textElement('button', '', `text-button ${className}`);
     toggle.type = 'button';
-    toggle.hidden = true;
+    toggle.hidden = Boolean(startButton);
     toggle.title = title;
     const status = textElement('span', '', 'sr-only');
     status.setAttribute('role', 'status');
@@ -793,12 +793,14 @@
       if (audio.paused) playTrack(true);
       else audio.pause();
     });
-    open.addEventListener('click', () => {
-      toggle.hidden = false;
-      playTrack();
-    }, { once: true });
     updateToggle();
     container.append(audio, toggle, status);
+    if (startButton) {
+      startButton.addEventListener('click', () => {
+        toggle.hidden = false;
+        playTrack();
+      }, { once: true });
+    } else playTrack();
   }
   function renderMeaningLetter() {
     dialog.setAttribute('data-meaning', '');
@@ -831,7 +833,7 @@
       letters.focus({ preventScroll: true });
     });
     stage.append(lights, open, letters);
-    attachLetterMusic(stage, open, content.musicaPalabras, 'meaning-music');
+    attachSectionMusic(stage, content.musicaPalabras, 'meaning-music', open);
     body.append(stage);
   }
   function drawJourneyRabbit(canvas) {
@@ -942,6 +944,7 @@
     back.addEventListener('click', () => showStop(current - 1, true));
     showStop(0);
     body.append(stage);
+    attachSectionMusic(stage, content.musicaViaje, 'journey-music');
   }
   const familyPhotos = (Array.isArray(content.familia?.fotos) ? content.familia.fotos : [])
     .filter(photo => safeSource(photo?.src));

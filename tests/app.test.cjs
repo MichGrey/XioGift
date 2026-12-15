@@ -350,12 +350,20 @@ test('Audio cuenta cada tarjeta una vez y se desbloquea después de las nueve vi
   assert.equal(reloaded.buttons.find(button => button.dataset.section === 'videos').textContent, 'Audio');
 });
 test('En cualquier universo revela la nota tras recorrer la puerta, el puente y el jardín', async () => {
-  const { ids, buttons, document } = setup(empty());
+  const context = vm.createContext({ window: {} });
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
+  const content = context.window.SITE_CONTENT;
+  assert.ok(fs.statSync(path.join(root, content.musicaViaje.src)).size > 0);
+  const { ids, buttons, document } = setup(content);
   const card = buttons.find(button => button.dataset.section === 'viaje');
+  await ids['enter-button'].emit('click');
   await card.emit('click');
   assert.equal(ids['dialog-title'].textContent, 'En cualquier universo');
   const [stage] = ids['dialog-body'].children;
-  const [landscapes, , panel] = stage.children;
+  const [landscapes, , panel, audio, musicToggle] = stage.children;
+  assert.equal(audio.src, content.musicaViaje.src);
+  assert.equal(audio.paused, false);
+  assert.equal(ids.music.paused, true);
   for (const image of landscapes.children) assert.ok(fs.statSync(path.join(root, image.src)).size > 0);
   const [progress, heading, reference, note, actions] = panel.children;
   const [act, next, back] = actions.children;
@@ -369,6 +377,8 @@ test('En cualquier universo revela la nota tras recorrer la puerta, el puente y 
   await next.emit('click');
   assert.equal(heading.textContent, 'El puente de los ositos');
   assert.match(reference.textContent, /Roblox/);
+  assert.equal(stage.children[3], audio);
+  assert.equal(audio.paused, false);
   assert.equal(next.hidden, true);
   await act.emit('click');
   await next.emit('click');
@@ -381,8 +391,12 @@ test('En cualquier universo revela la nota tras recorrer la puerta, el puente y 
   await next.emit('click');
   assert.equal(progress.textContent, '1 de 3');
   assert.equal(note.hidden, true);
+  await musicToggle.emit('click');
+  assert.equal(audio.paused, true);
   await ids['dialog-close'].emit('click');
   assert.equal(document.activeElement, card);
+  assert.equal(audio.src, '');
+  assert.equal(ids.music.paused, false);
 });
 test('El texto personal se muestra literalmente y no se interpreta como HTML', () => {
   const content = empty(); content.palabras = [{ titulo: 'Carta', texto: '<img src=x onerror=alert(1)>\nSegundo párrafo' }];

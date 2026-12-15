@@ -263,5 +263,9 @@ Ojalá algún día perdonés mi egoísta forma de ser. Lamento todo el desgaste 
   musicaRecuerdos: {
     titulo: 'Olimpo',
     src: 'assets/audio/olimpo.mp3'
+  },
+  musicaViaje: {
+    titulo: 'Space Song',
+    src: 'assets/audio/space-song.mp3'
   }
 };
