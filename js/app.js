@@ -853,9 +853,21 @@
   function renderJourney() {
     dialog.setAttribute('data-journey', '');
     const stops = [
-      { key: 'door', title: 'La puerta azul', image: 'universo-puerta.jpg', action: 'Abrir la puerta', next: 'Ir al puente' },
-      { key: 'bridge', title: 'El puente de los ositos', image: 'universo-puente.jpg', action: 'Encender los faroles', next: 'Ir al jardín' },
-      { key: 'garden', title: 'El jardín del conejito', image: 'universo-conejito.jpg', action: 'Seguir al conejito', next: 'Volver al comienzo' }
+      {
+        key: 'door', title: 'La puerta azul', image: 'universo-puerta.jpg',
+        reference: 'Por Coraline. Quise hacerte una puerta que también escondiera un mundo del otro lado.',
+        action: 'Abrir la puerta', next: 'Ir al puente'
+      },
+      {
+        key: 'bridge', title: 'El puente de los ositos', image: 'universo-puente.jpg',
+        reference: 'Como en nuestra foto de Roblox, bajo los árboles rosados y con los gorritos de osito.',
+        action: 'Encender los faroles', next: 'Ir al jardín'
+      },
+      {
+        key: 'garden', title: 'El jardín del conejito', image: 'universo-conejito.jpg',
+        reference: '¿Te acordás del conejito de Tus gustos? Él te lleva hasta una nota para vos.',
+        action: 'Seguir al conejito', next: 'Volver al comienzo'
+      }
     ];
     const stage = textElement('section', '', 'journey-stage');
     const landscapes = textElement('div', '', 'journey-landscapes');
@@ -887,6 +899,9 @@
     const progress = textElement('p', '', 'journey-progress');
     const heading = textElement('h3', '', 'journey-heading');
     heading.tabIndex = -1;
+    const reference = textElement('p', '', 'journey-reference');
+    reference.id = 'journey-reference';
+    heading.setAttribute('aria-describedby', reference.id);
     const note = textElement('blockquote', 'Gracias por hacer tan bonitos los ratos que compartimos, Xio.', 'journey-note');
     const actions = textElement('div', '', 'journey-actions');
     const back = textElement('button', 'Volver', 'journey-back');
@@ -894,7 +909,7 @@
     const next = textElement('button', '', 'journey-button');
     back.type = act.type = next.type = 'button';
     actions.append(act, next, back);
-    panel.append(progress, heading, note, actions);
+    panel.append(progress, heading, reference, note, actions);
     stage.append(landscapes, art, panel);
     let current = 0;
 
@@ -905,6 +920,7 @@
       stage.removeAttribute('data-active');
       progress.textContent = `${current + 1} de ${stops.length}`;
       heading.textContent = stop.title;
+      reference.textContent = stop.reference;
       act.textContent = stop.action;
       next.textContent = stop.next;
       act.hidden = false;

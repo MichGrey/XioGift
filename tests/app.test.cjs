@@ -357,9 +357,10 @@ test('En cualquier universo revela la nota tras recorrer la puerta, el puente y 
   const [stage] = ids['dialog-body'].children;
   const [landscapes, , panel] = stage.children;
   for (const image of landscapes.children) assert.ok(fs.statSync(path.join(root, image.src)).size > 0);
-  const [progress, heading, note, actions] = panel.children;
+  const [progress, heading, reference, note, actions] = panel.children;
   const [act, next, back] = actions.children;
   assert.equal(progress.textContent, '1 de 3');
+  assert.match(reference.textContent, /Coraline/);
   assert.equal(next.hidden, true);
   assert.equal(back.hidden, true);
   await act.emit('click');
@@ -367,10 +368,12 @@ test('En cualquier universo revela la nota tras recorrer la puerta, el puente y 
   assert.equal(document.activeElement, next);
   await next.emit('click');
   assert.equal(heading.textContent, 'El puente de los ositos');
+  assert.match(reference.textContent, /Roblox/);
   assert.equal(next.hidden, true);
   await act.emit('click');
   await next.emit('click');
   assert.equal(heading.textContent, 'El jardín del conejito');
+  assert.match(reference.textContent, /Tus gustos/);
   assert.equal(note.hidden, true);
   await act.emit('click');
   assert.equal(note.hidden, false);
