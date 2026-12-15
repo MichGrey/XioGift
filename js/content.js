@@ -11,6 +11,10 @@ window.SITE_CONTENT = {
   historia: [],
   familia: {
     audio: 'assets/familia/audio.ogg',
+    cancion: {
+      titulo: 'Eso Que Tú Me Das',
+      src: 'assets/familia/eso-que-tu-me-das.mp3'
+    },
     fotos: [
       ...['01', '02', '03', '04', '05', '06', '07', '08', '09'].map(numero => ({
         src: `assets/familia/foto-${numero}.jpg`
@@ -26,11 +30,21 @@ Espero que le guste este detalle que le hice por Navidad. Quería decirle que us
 Espero que pase una muy feliz Navidad y que haya sido un año lleno de felicidad, por más que haya habido altibajos. Disfrute este gran día con su familia, que le quiere tanto y da tanto por ella. Usted se merece todo, así que siéntase feliz.
 
 Te deseo una muy feliz Navidad, Xiomara.` }],
+  musicaNavidad: {
+    titulo: 'Jingle Bell Rock',
+    src: 'assets/audio/jingle-bell-rock.mp3'
+  },
   musicaMotivos: {
     titulo: 'Pensando en Ti',
     artista: 'La Santa Grifa',
     src: 'assets/audio/pensando-en-ti.mp3'
   },
+  canciones: [
+    { titulo: 'Right Here', src: 'assets/audio/canciones/right-here.mp3' },
+    { titulo: 'Otra Vez Te Soñé', src: 'assets/audio/canciones/otra-vez-te-sone.mp3' },
+    { titulo: 'Pastel Con Nutella', src: 'assets/audio/canciones/pastel-con-nutella.mp3' },
+    { titulo: 'Star Shopping', src: 'assets/audio/canciones/star-shopping.mp3' }
+  ],
   motivos: [
     'Tu gran corazón',
     'Tu risa',
@@ -227,5 +241,9 @@ Ojalá algún día perdonés mi egoísta forma de ser. Lamento todo el desgaste 
   portalAudio: {
     src: 'assets/audio/kirby-portal.mp3',
     durationSeconds: 1.515102
+  },
+  musicaRecuerdos: {
+    titulo: 'Olimpo',
+    src: 'assets/audio/olimpo.mp3'
   }
 };

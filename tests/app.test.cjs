@@ -71,6 +71,7 @@ test('Los archivos locales de la música y la dedicatoria están disponibles', (
   assert.equal(context.window.SITE_CONTENT.musica.src, 'assets/audio/i-love-you.mp3');
   assert.ok(fs.statSync(path.join(root, context.window.SITE_CONTENT.musica.src)).size > 0);
   assert.equal(context.window.SITE_CONTENT.portalAudio.src, 'assets/audio/kirby-portal.mp3');
+  assert.ok(fs.statSync(path.join(root, context.window.SITE_CONTENT.musicaRecuerdos.src)).size > 0);
   const dedication = context.window.SITE_CONTENT.audioDedicatoria;
   for (const track of [dedication, dedication.cancion]) {
     assert.ok(fs.statSync(path.join(root, track.src)).size > 0);
@@ -304,10 +305,15 @@ test('Nuestras canciones cambia de pista y restaura la música principal al cerr
   const [booth] = ids['dialog-body'].children;
   const [, player] = booth.children;
   const [list, audio] = player.children;
-  assert.equal(list.children.length, 3);
+  assert.deepEqual(list.children.map(row => row.children[0].children[1].children[0].textContent), [
+    'Right Here', 'Otra Vez Te Soñé', 'Pastel Con Nutella', 'Star Shopping'
+  ]);
+  for (const track of content.canciones) assert.ok(fs.statSync(path.join(root, track.src)).size > 0);
+  assert.equal(audio.controls, false);
+  assert.equal(audio.hidden, true);
   const [second] = list.children[1].children;
   await second.emit('click');
-  assert.equal(audio.src, content.musicaMotivos.src);
+  assert.equal(audio.src, content.canciones[1].src);
   assert.equal(booth.attrs['data-playing'], 'true');
   assert.equal(ids.music.paused, true);
   await second.emit('click');
@@ -339,12 +345,12 @@ test('El botón 111 muestra el tatuaje sin pausar el audio', async () => {
   assert.equal(document.activeElement, keepsake);
   assert.equal(audio.paused, false);
 });
-test('Tu familia abre las fotos con audio y restaura la música de la galaxia al salir', async () => {
+test('Tu familia continúa del audio a la canción y restaura la música de la galaxia al salir', async () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
   const content = context.window.SITE_CONTENT;
   assert.equal(content.familia.fotos.length, 10);
-  for (const source of [content.familia.audio, ...content.familia.fotos.map(photo => photo.src)]) {
+  for (const source of [content.familia.audio, content.familia.cancion.src, ...content.familia.fotos.map(photo => photo.src)]) {
     assert.ok(fs.statSync(path.join(root, source)).size > 0);
   }
   const { ids, buttons, document } = setup(content);
@@ -361,6 +367,7 @@ test('Tu familia abre las fotos con audio y restaura la música de la galaxia al
   assert.equal(ids['content-dialog'].attrs['data-family'], '');
   assert.equal(ids.music.paused, true);
   assert.equal(audio.paused, false);
+  assert.equal(audio.src, content.familia.audio);
   assert.equal(featured.children[0].src, content.familia.fotos[0].src);
 
   await previous.emit('click');
@@ -385,44 +392,76 @@ test('Tu familia abre las fotos con audio y restaura la música de la galaxia al
   await toggle.emit('click');
   assert.equal(audio.paused, false);
 
+  await audio.emit('ended');
+  assert.equal(audio.src, content.familia.cancion.src);
+  assert.equal(audio.paused, false);
+  assert.equal(toggle.attrs['aria-label'], 'Pausar Eso Que Tú Me Das');
+  assert.equal(ids.music.paused, true);
+  assert.equal(featured.children[0].src, content.familia.fotos[5].src);
+  await toggle.emit('click');
+  assert.equal(audio.paused, true);
+  await toggle.emit('click');
+  assert.equal(audio.paused, false);
+
   await ids['dialog-close'].emit('click');
   assert.equal(audio.src, '');
   assert.equal(audio.paused, true);
   assert.equal(ids.music.paused, false);
   assert.equal(ids.music.currentTime, 13);
   assert.equal(document.activeElement, card);
+  await audio.emit('ended');
+  assert.equal(audio.src, '');
 });
-test('Feliz Navidad muestra el sobre, revela la carta y restaura el foco', async () => {
+test('Feliz Navidad abre la carta con Jingle Bell Rock y restaura la música principal', async () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
   const content = context.window.SITE_CONTENT;
   const { ids, buttons, document } = setup(content);
   const card = buttons.find(button => button.dataset.section === 'poemas');
+  assert.ok(fs.statSync(path.join(root, content.musicaNavidad.src)).size > 0);
+  await ids['enter-button'].emit('click');
+  ids.music.currentTime = 18;
 
   await card.emit('click');
   assert.equal(ids['content-dialog'].open, true);
   assert.equal(ids['dialog-title'].textContent, 'Feliz Navidad');
   assert.equal(ids['content-dialog'].attrs['data-christmas'], '');
   const [stage] = ids['dialog-body'].children;
-  const [preview, letters] = stage.children;
+  const [preview, letters, audio, toggle] = stage.children;
   const [open] = preview.children;
   assert.equal(letters.hidden, true);
   assert.equal(open.attrs['aria-expanded'], 'false');
+  assert.equal(audio.paused, true);
+  assert.equal(toggle.hidden, true);
+  assert.equal(ids.music.paused, false);
 
   await open.emit('click');
   assert.equal(letters.hidden, false);
   assert.equal(preview.inert, true);
   assert.equal(open.attrs['aria-expanded'], 'true');
   assert.equal(document.activeElement, letters);
+  assert.equal(audio.src, content.musicaNavidad.src);
+  assert.equal(audio.paused, false);
+  assert.equal(ids.music.paused, true);
+  assert.equal(toggle.hidden, false);
+  assert.equal(toggle.attrs['aria-label'], 'Pausar Jingle Bell Rock');
   const [letter] = letters.children;
   const [, title, ...paragraphs] = letter.children;
   assert.equal(title.textContent, 'Para Xiomara');
   assert.equal(paragraphs.map(node => node.textContent).join('\n\n'), content.poemas[0].texto);
+  await toggle.emit('click');
+  assert.equal(audio.paused, true);
+  await toggle.emit('click');
+  assert.equal(audio.paused, false);
 
   await ids['dialog-close'].emit('click');
   assert.equal(ids['content-dialog'].open, false);
   assert.equal(ids['content-dialog'].attrs['data-christmas'], undefined);
   assert.equal(document.activeElement, card);
+  assert.equal(audio.paused, true);
+  assert.equal(audio.src, '');
+  assert.equal(ids.music.paused, false);
+  assert.equal(ids.music.currentTime, 18);
 
   await card.emit('click');
   assert.equal(ids['dialog-body'].children[0].children[1].hidden, true);
@@ -735,8 +774,9 @@ test('El portal lleva al jardín y la canción se pausa allí y retoma al regres
   assert.equal(ids.music.currentTime, 42.5);
   window.Universe.destroy();
 });
-test('El portal espera al final del audio de Kirby y después dura tres segundos más', () => {
+test('El portal conserva su audio y Olimpo suena únicamente en Recuerdos', () => {
   const content = empty(); content.musica = { src: 'song.mp3' }; content.portalAudio = { src: 'kirby.mp3', durationSeconds: 1.515102 };
+  content.musicaRecuerdos = { src: 'olimpo.mp3', titulo: 'Olimpo' };
   const { window, frames, ids } = setup(content, true);
   let time = 100;
   const step = () => { const entry = frames.entries().next().value; if (!entry) return; const [id, fn] = entry; frames.delete(id); time += 40; fn(time); };
@@ -745,10 +785,23 @@ test('El portal espera al final del audio de Kirby y después dura tres segundos
   window.Universe.enterPhotoGalaxy(); advance(140);
   assert.equal(window.Universe.mode, 'portal', 'No sale del portal mientras el audio siga reproduciendo');
   assert.equal(ids['portal-audio'].paused, false); assert.equal(ids.music.paused, true);
+  assert.equal(ids['photo-music'].paused, true);
   ids['portal-audio'].emit('ended'); advance(74);
   assert.equal(window.Universe.mode, 'portal', 'Aún no transcurrieron los tres segundos extra');
   advance(2); assert.equal(window.Universe.mode, 'photos'); assert.equal(ids.music.paused, true);
-  window.Universe.leavePhotoGalaxy(); advance(40); ids['portal-audio'].emit('ended'); advance(76);
+  assert.equal(ids['portal-audio'].paused, true);
+  assert.equal(ids['photo-music'].src, 'olimpo.mp3');
+  assert.equal(ids['photo-music'].paused, false);
+  assert.equal(ids['photo-music-toggle'].textContent, 'Pausar Olimpo');
+  ids['photo-music-toggle'].emit('click');
+  assert.equal(ids['photo-music'].paused, true);
+  assert.equal(ids['photo-music-toggle'].textContent, 'Reproducir Olimpo');
+  ids['photo-music-toggle'].emit('click');
+  assert.equal(ids['photo-music'].paused, false);
+  window.Universe.leavePhotoGalaxy();
+  assert.equal(ids['photo-music'].paused, true);
+  assert.equal(ids['portal-audio'].paused, false);
+  advance(40); ids['portal-audio'].emit('ended'); advance(76);
   assert.equal(window.Universe.mode, 'main'); assert.equal(ids.music.paused, false); assert.equal(ids.music.currentTime, 31.25);
   window.Universe.destroy();
 });

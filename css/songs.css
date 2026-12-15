@@ -128,7 +128,7 @@
 .songs-tonearm::after { bottom: -5%; left: -1%; width: 48%; height: 8%; border-radius: 4px; background: #f5c790; }
 .songs-booth[data-playing='true'] .songs-tonearm { transform: rotate(25deg); }
 
-.songs-tracks { display: grid; gap: 10px; margin: 0 0 18px; padding: 0; list-style: none; }
+.songs-tracks { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 
 .songs-track {
   display: grid;

@@ -76,6 +76,17 @@
   padding-top: clamp(34px, 8svh, 86px);
 }
 
+.christmas-music {
+  position: fixed;
+  z-index: 2;
+  top: max(16px, env(safe-area-inset-top));
+  right: calc(max(16px, env(safe-area-inset-right)) + 54px);
+  min-height: 44px;
+  color: #fff4dd;
+  border-color: #f6dba57d;
+  background: #0a1817e8;
+}
+
 .christmas-stage { position: relative; }
 .christmas-preview { display: grid; justify-items: center; }
 

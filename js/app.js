@@ -6,6 +6,7 @@
   const dialog = $('content-dialog'), body = $('dialog-body');
   const controls = $('gallery-controls'), music = $('music');
   const portalAudio = $('portal-audio');
+  const photoMusic = $('photo-music'), photoMusicToggle = $('photo-music-toggle');
   const apology = $('apology-ocean'), envelope = $('apology-envelope');
   const letter = $('apology-letter'), envelopeSound = $('apology-sound');
   const apologyReturn = $('apology-return');
@@ -181,7 +182,8 @@
   }
   const dedication = content.audioDedicatoria;
   const dedicationTracks = [dedication, dedication?.cancion].filter(track => safeSource(track?.src));
-  const songTracks = [dedication?.cancion, content.musicaMotivos, content.disco].filter(track => safeSource(track?.src));
+  const songTracks = (Array.isArray(content.canciones) ? content.canciones : [])
+    .filter(track => safeSource(track?.src));
   function renderDedication() {
     dialog.setAttribute('data-dedication', '');
     const panel = textElement('section', '', 'dedication-listening');
@@ -611,6 +613,8 @@
     const status = textElement('p', '', 'songs-status');
     status.setAttribute('role', 'status');
     const audio = createAudio(songTracks[0].src, songTracks[0].titulo || 'Canción');
+    audio.controls = false;
+    audio.hidden = true;
     let selected = 0;
     let playRequest = 0;
 
@@ -715,11 +719,54 @@
       dialog.scrollTop = 0;
     });
     stage.append(preview, letters);
+    const track = content.musicaNavidad;
+    const source = safeSource(track?.src);
+    if (source) {
+      const title = track.titulo || 'Música de Navidad';
+      const audio = createAudio(source, title);
+      audio.controls = false;
+      audio.hidden = true;
+      audio.loop = true;
+      audio.volume = .35;
+
+      const toggle = textElement('button', 'Reproducir música', 'text-button christmas-music');
+      toggle.type = 'button';
+      toggle.hidden = true;
+      toggle.title = title;
+      const status = textElement('span', '', 'sr-only');
+      status.setAttribute('role', 'status');
+      function updateToggle() {
+        const action = audio.paused ? 'Reproducir' : 'Pausar';
+        toggle.textContent = `${action} música`;
+        toggle.setAttribute('aria-label', `${action} ${title}`);
+      }
+      function playTrack(requested = false) {
+        status.textContent = '';
+        audio.play().catch(error => {
+          if (requested && activeMedia === audio && error.name !== 'AbortError') {
+            status.textContent = `No se pudo reproducir ${title}.`;
+          }
+        });
+      }
+      for (const event of ['play', 'pause', 'error']) audio.addEventListener(event, updateToggle);
+      toggle.addEventListener('click', () => {
+        if (audio.paused) playTrack(true);
+        else audio.pause();
+      });
+      open.addEventListener('click', () => {
+        toggle.hidden = false;
+        playTrack();
+      });
+      updateToggle();
+      stage.append(audio, toggle, status);
+    }
     body.append(stage);
   }
   const familyPhotos = (Array.isArray(content.familia?.fotos) ? content.familia.fotos : [])
     .filter(photo => safeSource(photo?.src));
   const familyAudioSource = safeSource(content.familia?.audio);
+  const familySong = content.familia?.cancion;
+  const familySongSource = safeSource(familySong?.src);
 
   function renderFamily() {
     dialog.setAttribute('data-family', '');
@@ -828,8 +875,14 @@
     body.append(view);
     selectPhoto(0);
 
-    if (!familyAudioSource) return;
-    const audio = createAudio(familyAudioSource, 'Audio de familia');
+    const familySongTitle = familySong?.titulo || 'Canción de familia';
+    const tracks = [
+      { src: familyAudioSource, title: 'Audio de familia', label: 'audio' },
+      { src: familySongSource, title: familySongTitle, label: 'canción' }
+    ].filter(track => track.src);
+    if (!tracks.length) return;
+    let trackIndex = 0;
+    const audio = createAudio(tracks[0].src, tracks[0].title);
     audio.controls = false;
     const toggle = textElement('button', 'Reproducir audio', 'family-audio');
     toggle.type = 'button';
@@ -837,8 +890,13 @@
     status.setAttribute('role', 'status');
     toolbar.append(toggle, status, audio);
     const updateAudio = () => {
-      toggle.textContent = audio.paused ? 'Reproducir audio' : 'Pausar audio';
-      toggle.setAttribute('data-playing', String(!audio.paused));
+      const track = tracks[trackIndex];
+      const playing = !audio.paused && !audio.ended;
+      const action = playing ? 'Pausar' : 'Reproducir';
+      toggle.textContent = `${action} ${track.label}`;
+      toggle.title = track.title;
+      toggle.setAttribute('aria-label', `${action} ${track.title}`);
+      toggle.setAttribute('data-playing', String(playing));
     };
     const playAudio = (requested = false) => {
       status.textContent = '';
@@ -849,7 +907,16 @@
       });
     };
     for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, updateAudio);
-    toggle.addEventListener('click', () => { if (audio.paused) playAudio(true); else audio.pause(); });
+    audio.addEventListener('ended', () => {
+      if (activeMedia !== audio || !dialog.open || trackIndex + 1 >= tracks.length) return;
+      const track = tracks[++trackIndex];
+      audio.src = track.src;
+      audio.setAttribute('aria-label', track.title);
+      updateAudio();
+      playAudio();
+    });
+    toggle.addEventListener('click', () => { if (audio.paused || audio.ended) playAudio(true); else audio.pause(); });
+    updateAudio();
     playAudio();
   }
   function render() {
@@ -938,6 +1005,18 @@
     try { await music.play(); } catch { $('status').textContent = 'No se pudo reproducir la música. Revisa el archivo e inténtalo de nuevo.'; }
     updateMusic();
   }
+  function updatePhotoMusic() {
+    photoMusicToggle.textContent = `${photoMusic.paused ? 'Reproducir' : 'Pausar'} ${photoMusicTitle}`;
+  }
+  async function playPhotoMusic(requested = false) {
+    try { await photoMusic.play(); }
+    catch (error) {
+      if (requested && scene?.mode === 'photos' && error.name !== 'AbortError') {
+        $('status').textContent = `No se pudo reproducir ${photoMusicTitle}.`;
+      }
+    }
+    updatePhotoMusic();
+  }
   function requestOpen(name, trigger) {
     // Inicia el portal en el mismo gesto que autoriza reproducir la canción.
     if (name === 'gustos' && content.gustos?.length) { openSky(trigger); return; }
@@ -959,6 +1038,7 @@
   if (scene) {
     scene.onWorldChange = (mode, destination) => {
       const photos = mode === 'photos', portal = mode === 'portal';
+      if (!photos && photoMusicSource) photoMusic.pause();
       if (portal) {
         if (destination === 'photos') resumeMainMusicAfterGarden = !music.paused;
         music.pause(); updateMusic();
@@ -968,7 +1048,13 @@
         } else scene.portalAudioFinished?.(false);
       } else {
         portalAudio.pause();
-        if (photos) music.pause();
+        if (photos) {
+          music.pause();
+          if (photoMusicSource) {
+            photoMusic.currentTime = 0;
+            playPhotoMusic();
+          }
+        }
         if (mode === 'main' && resumeMainMusicAfterGarden) { resumeMainMusicAfterGarden = false; playMusic(); }
       }
       $('music-toggle').hidden = !musicSource || mode !== 'main';
@@ -1064,10 +1150,23 @@
   updateMotion();
   const musicSource = safeSource(content.musica?.src);
   const portalSource = safeSource(content.portalAudio?.src);
+  const photoMusicSource = safeSource(content.musicaRecuerdos?.src);
+  const photoMusicTitle = content.musicaRecuerdos?.titulo || 'música de Recuerdos';
   if (portalSource) {
     portalAudio.src = portalSource; portalAudio.volume = .8;
     portalAudio.addEventListener('ended', () => scene?.portalAudioFinished?.(true));
     portalAudio.addEventListener('error', () => scene?.portalAudioFinished?.(false));
+  }
+  if (photoMusicSource) {
+    photoMusic.src = photoMusicSource;
+    photoMusic.volume = .4;
+    photoMusicToggle.hidden = false;
+    photoMusicToggle.addEventListener('click', () => {
+      if (photoMusic.paused) playPhotoMusic(true);
+      else photoMusic.pause();
+    });
+    for (const event of ['play', 'pause', 'error']) photoMusic.addEventListener(event, updatePhotoMusic);
+    updatePhotoMusic();
   }
   if (musicSource) {
     music.src = musicSource; music.volume = .45; $('music-toggle').hidden = false;
