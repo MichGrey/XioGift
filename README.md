@@ -18,7 +18,7 @@ Abre http://127.0.0.1:3000. Detén el servidor con Ctrl+C. Puedes cambiar el pue
 index.html            Estructura y elementos accesibles
 css/styles.css        Estilo visual y adaptación móvil
 js/content.js         Todo el contenido personalizable
-js/shapes.js          Las cuatro formas originales y sus colores
+js/shapes.js          Las cuatro figuras de partículas y sus colores
 js/roses.js           Rosas en el mundo 3D, materiales y mezcla 60/40
 js/portal.js          Túnel de partículas y aros para viajar entre escenas
 js/photo-galaxy.js    Galaxia de recuerdos y fotografías flotantes
@@ -87,13 +87,13 @@ Conserva `[]` en las secciones pendientes y `musica: null` si no hay canción. N
 
 ## Interacciones y rendimiento
 
-La paleta da protagonismo al morado: estrellas violetas, tarjetas lavanda y aros morados, con bordó como acento. El corazón es morado. La rosa tiene pétalos rojos, tallo y hojas; la fresa sigue roja; el oso de peluche usa café intenso con hocico y almohadillas más claros. La lluvia contiene exactamente un 60 % de rosas moradas y un 40 % bordó en su población total (18/12 en escritorio, 12/8 en móvil); el porcentaje visible en cada instante depende de la perspectiva.
+La paleta da protagonismo al morado con estrellas violetas, tarjetas lavanda y aros morados. El corazón es morado y la rosa tiene pétalos rojos. El gato blanco tiene orejas rosadas y ojos azules. El oso de peluche es café intenso. La lluvia contiene un 60 % de rosas moradas y un 40 % bordó (18/12 en escritorio, 12/8 en móvil). El porcentaje visible varía según la perspectiva.
 
 - Pulsa Entrar al universo. La cámara orbita lentamente alrededor de las figuras y las tarjetas.
 - Arrastra con el botón izquierdo para girar horizontal y verticalmente. Clic derecho o Mayús + arrastre desplaza la vista. La rueda acerca o aleja. Tras mover manualmente, la órbita deja de girar sola para respetar la vista elegida.
 - Las teclas izquierda/derecha y arriba/abajo controlan los dos ejes. Tab permite acceder a las tarjetas sin mostrar un menú de secciones.
 - Al tocar una tarjeta, la cámara recorre un arco exterior y se coloca de frente antes de mostrar su contenido. Al cerrar vuelve a la vista anterior. La trayectoria mantiene una distancia horizontal mínima de 21 unidades al centro; la tarjeta enfocada es opaca y escribe en el búfer de profundidad para que las figuras no se vean a través de ella.
-- La figura central rota y cambia automáticamente: corazón, rosa, fresa y oso de peluche. Inicia una transformación cada 5 segundos, con transiciones suaves de 2,2 segundos incluidas dentro de ese intervalo. El oso tiene orejas redondas, ojos, hocico, patas, almohadillas y costuras; usa mezcla normal sin tone mapping para conservar el café saturado.
+- La figura central rota y cambia automáticamente en el orden corazón, rosa, gato blanco y oso de peluche. Cada transformación dura 2,2 segundos y empieza cada 5 segundos. Al aparecer, el gato gira hacia la cámara para mostrar su cara.
 - Las galerías aceptan botones y teclas izquierda/derecha. Las fotos también aceptan deslizamiento horizontal; los videos tienen controles nativos.
 - La tarjeta Recuerdos muestra Entrar en la galaxia. El portal reproduce el audio local de Kirby y espera tres segundos más después de que termine; no tiene barra de carga. Lleva a una segunda escena con la imagen de un jardín de rosas como fondo, sin arbustos, sendero ni rosas modelados en 3D. La galaxia principal conserva su escenario.
 - Desde Tus gustos, sube por las nubes hasta «Viaje por tu mente». Arrastra con el mouse o usa las flechas para girar las imágenes, y usa + y − para ajustar el zoom. Toca una imagen para verla a pantalla completa y sal con la X o Escape. El disco gira mientras suena «Right Here».

@@ -534,13 +534,13 @@ test('La escena dibuja, permite pausar y se detiene en una pestaña oculta', () 
   document.hidden = false; document.listeners.visibilitychange(); assert.equal(frames.size, 1);
   window.Universe.destroy(); assert.equal(frames.size, 0);
 });
-test('Las cuatro figuras de la base tienen coordenadas y colores válidos', () => {
+test('Las cuatro figuras tienen coordenadas y colores válidos', () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/shapes.js'), 'utf8'), context);
   const shapes = context.window.GalaxyShapes.create(6000);
   assert.equal(shapes.positions.length, 4);
-  assert.deepEqual(Array.from(shapes.names), ['Corazón', 'Rosa', 'Fresa', 'Oso de peluche']);
-  for (let i = 0; i < 4; i++) {
+  assert.deepEqual(Array.from(shapes.names), ['Corazón', 'Rosa', 'Gato blanco', 'Oso de peluche']);
+  for (let i = 0; i < shapes.names.length; i++) {
     assert.equal(shapes.positions[i].length, 18000);
     assert.ok(shapes.positions[i].every(Number.isFinite));
     assert.ok(shapes.colors[i].every(value => value >= 0 && value <= 1));
@@ -561,6 +561,7 @@ test('La galaxia cambia de figura automáticamente y se suspende después del ac
   ids['dialog-close'].emit('click'); step(); assert.equal(frames.size, 1);
   let sawTeddy = false;
   const visited = new Set();
+  let catFacedCamera = false;
   for (let i = 0; i < 600; i++) {
     step();
     visited.add(window.Universe.shape);
@@ -569,9 +570,18 @@ test('La galaxia cambia de figura automáticamente y se suspende después del ac
       assert.equal(rendered.scene.getObjectByName('MorphFigure').material.blending, THREE.NormalBlending, 'El café del oso no se blanquea con mezcla aditiva');
       assert.equal(rendered.scene.getObjectByName('MorphFigure').material.toneMapped, false);
     }
+    if (window.Universe.shape === 2 && window.Universe.targetShape === 2 && !catFacedCamera) {
+      const figure = rendered.scene.getObjectByName('MorphFigure');
+      const front = new THREE.Vector3(0, 0, 1).applyQuaternion(figure.quaternion);
+      const towardCamera = rendered.camera.position.clone().sub(figure.position).normalize();
+      assert.ok(front.dot(towardCamera) > .95);
+      assert.ok(rendered.scene.getObjectByName('UniverseCards').children.some(card => !card.material.depthWrite));
+      catFacedCamera = true;
+    }
   }
   assert.equal(sawTeddy, true);
   assert.equal(visited.size, 4, 'El ciclo completo recorre las cuatro figuras sin botón');
+  assert.equal(catFacedCamera, true);
   window.Universe.destroy();
 });
 test('Inicia una transformación cada cinco segundos, incluyendo el tiempo de transición', () => {
@@ -685,13 +695,13 @@ test('Las rosas forman parte del mundo 3D con profundidad y proporción exacta 6
     window.Universe.destroy(); assert.equal(disposed, 2, 'Las texturas se liberan una sola vez');
   }
 });
-test('El ciclo contiene corazón morado, rosa roja, fresa y oso café intenso', () => {
+test('El ciclo incluye un gato blanco y un oso café', () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/shapes.js'), 'utf8'), context);
   const { colors } = context.window.GalaxyShapes.create(100);
   for (let i = 0; i < colors[0].length; i += 3) assert.ok(colors[0][i + 2] > colors[0][i] && colors[0][i] > colors[0][i + 1]);
   assert.ok(colors[1][0] > colors[1][2] && colors[1][2] > colors[1][1], 'Pétalos rojos');
-  assert.ok(colors[2][90] > .8 && colors[2][91] < .1 && colors[2][92] < .2, 'Fresa roja');
+  assert.ok(colors[2][0] > .75 && Math.abs(colors[2][0] - colors[2][2]) < .03, 'Pelaje blanco');
   assert.ok(colors[3][0] > .5 && colors[3][0] > colors[3][1] * 1.8 && colors[3][1] > colors[3][2] * 2, 'Café saturado del oso');
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.ok(!html.includes('roses-toggle') && !html.includes('roses-canvas'), 'Sin botón ni capa de lluvia sobre la pantalla');

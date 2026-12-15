@@ -118,6 +118,7 @@
   let width, height, frame = 0, last = 0, elapsed = 0, shapeTime = 0;
   let paused = reduced, roses = !reduced, started = false, suspended = false, destroyed = false;
   let orbit = .35, elevation = .12, zoom = 1, shapeIndex = 0, targetShape = 0, morph = -1, drag = null;
+  let faceTurn = null;
   let focus = null, transition = null, hoveredCard = null;
   let mode = 'main', portalState = null, portalWorld = null, photoWorld = null;
   const pan = new THREE.Vector3(), savedPosition = new THREE.Vector3(), savedQuaternion = new THREE.Quaternion();
@@ -127,15 +128,31 @@
     requestDraw();
   }
   function nextShape() {
-    fromPositions.set(positions); fromColors.set(colors); targetShape = (targetShape + 1) % 4;
-    // La mezcla normal conserva el café intenso del peluche y el relieve de la rosa.
-    const solidColor = [1, 3].includes(targetShape) || [1, 3].includes(shapeIndex);
-    figure.material.blending = solidColor ? THREE.NormalBlending : THREE.AdditiveBlending;
-    figure.material.toneMapped = !solidColor;
-    figure.material.size = targetShape === 3 ? .15 : .12;
-    if (paused || reduced) { positions.set(shapes.positions[targetShape]); colors.set(shapes.colors[targetShape]); shapeIndex = targetShape; morph = -1; geometry.attributes.position.needsUpdate = true; geometry.attributes.color.needsUpdate = true; }
+    fromPositions.set(positions); fromColors.set(colors); targetShape = (targetShape + 1) % shapes.positions.length;
+    const appearance = shapes.appearance[targetShape];
+    setFigureColors(appearance.solid || shapes.appearance[shapeIndex].solid);
+    figure.material.size = appearance.size;
+    faceTurn = null;
+    if (appearance.facesViewer) {
+      const start = figure.rotation.y;
+      const towardCamera = Math.atan2(camera.position.x - figure.position.x, camera.position.z - figure.position.z);
+      const turn = towardCamera - .18 - start;
+      faceTurn = { start, angle: Math.atan2(Math.sin(turn), Math.cos(turn)) };
+    }
+    if (paused || reduced) {
+      positions.set(shapes.positions[targetShape]); colors.set(shapes.colors[targetShape]);
+      shapeIndex = targetShape; morph = -1;
+      geometry.attributes.position.needsUpdate = true; geometry.attributes.color.needsUpdate = true;
+      if (faceTurn) figure.rotation.y = faceTurn.start + faceTurn.angle;
+      faceTurn = null;
+      setFigureColors(appearance.solid);
+    }
     else morph = 0;
     $('figure-name').textContent = shapes.names[targetShape]; requestDraw();
+  }
+  function setFigureColors(solid) {
+    figure.material.blending = solid ? THREE.NormalBlending : THREE.AdditiveBlending;
+    figure.material.toneMapped = !solid;
   }
   function beginCameraTransition(destination, quaternion, complete, returning = false) {
     const startAngle = Math.atan2(camera.position.z, camera.position.x), endAngle = Math.atan2(destination.z, destination.x);
@@ -205,14 +222,15 @@
       morph = Math.min(1, morph + delta / 2.2); const t = morph * morph * (3 - 2 * morph);
       for (let i = 0; i < positions.length; i++) { positions[i] = fromPositions[i] + (shapes.positions[targetShape][i] - fromPositions[i]) * t; colors[i] = fromColors[i] + (shapes.colors[targetShape][i] - fromColors[i]) * t; }
       geometry.attributes.position.needsUpdate = true; geometry.attributes.color.needsUpdate = true;
+      if (faceTurn) figure.rotation.y = faceTurn.start + faceTurn.angle * t;
       if (morph >= 1) {
-        shapeIndex = targetShape; morph = -1;
-        const solidColor = [1, 3].includes(shapeIndex);
-        figure.material.blending = solidColor ? THREE.NormalBlending : THREE.AdditiveBlending;
-        figure.material.toneMapped = !solidColor;
+        shapeIndex = targetShape; morph = -1; faceTurn = null;
+        setFigureColors(shapes.appearance[shapeIndex].solid);
       }
     }
-    figure.rotation.x = Math.sin(elapsed * 2.5) * .08; figure.rotation.y += delta * .24; figure.rotation.z = Math.sin(elapsed * 1.6) * .04;
+    figure.rotation.x = Math.sin(elapsed * 2.5) * .08;
+    if (!faceTurn) figure.rotation.y += delta * .24;
+    figure.rotation.z = Math.sin(elapsed * 1.6) * .04;
     stars.rotation.y += delta * .0039;
     rings.children.forEach((ring, i) => { ring.rotation.y += delta * .048 * (1.5 + i * .05); ring.rotation.x = Math.sin(elapsed * .33 + i * .5) * .03; });
     if (transition) {
@@ -235,11 +253,23 @@
       if (horizontal < MIN_DISTANCE) { const angle = horizontal > .001 ? Math.atan2(camera.position.z, camera.position.x) : orbit; camera.position.x = Math.cos(angle) * MIN_DISTANCE; camera.position.z = Math.sin(angle) * MIN_DISTANCE; }
       camera.lookAt(lookAt.clone().add(pan));
     }
-    // Frente legible desde cualquier punto de la órbita, sin reflejar los textos.
+    // Atenúa solo las tarjetas que pasan delante de las figuras con rostro.
+    const currentReveal = Number(Boolean(shapes.appearance[shapeIndex].facesViewer));
+    const targetReveal = Number(Boolean(shapes.appearance[targetShape].facesViewer));
+    const reveal = morph < 0 ? currentReveal : THREE.MathUtils.lerp(currentReveal, targetReveal, morph);
+    const viewAngle = Math.atan2(camera.position.z - figure.position.z, camera.position.x - figure.position.x);
+    const viewX = Math.cos(viewAngle), viewZ = Math.sin(viewAngle);
     cards.children.forEach(card => {
       const active = card === hoveredCard || card === focus?.card;
       const shimmer = paused ? 0 : .10 * Math.sin(elapsed * 1.7 + card.userData.phase);
-      card.children[0].material.opacity = active ? .92 : .44 + shimmer;
+      const depth = card.position.x * viewX + card.position.z * viewZ;
+      const offset = Math.abs(card.position.x * viewZ - card.position.z * viewX);
+      const cover = depth > 0 && !active && !focus ? 1 - THREE.MathUtils.smoothstep(offset, 2, 6) : 0;
+      const opacity = 1 - .82 * reveal * cover;
+      card.material.opacity = opacity;
+      card.material.transparent = opacity < .999;
+      card.material.depthWrite = !card.material.transparent;
+      card.children[0].material.opacity = (active ? .92 : .44 + shimmer) * opacity;
       card.scale.setScalar(card === hoveredCard ? 1.06 : 1);
       if (focus?.card === card) return;
       card.position.y = card.userData.baseY + Math.sin(elapsed * .12 + card.userData.phase) * .3; card.lookAt(camera.position);

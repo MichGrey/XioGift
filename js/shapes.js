@@ -1,4 +1,4 @@
-/* Figuras de partículas: corazón, rosa, fresa y oso de peluche. */
+/* Figuras de partículas de la galaxia. */
 (() => {
   'use strict';
   function ellipsoid(cx, cy, cz, rx, ry, rz, tilt = 0) {
@@ -8,11 +8,71 @@
     return { position: [cx + x * Math.cos(tilt) - y * Math.sin(tilt), cy + y * Math.cos(tilt) + x * Math.sin(tilt), cz + Math.sin(angle) * horizontal * rz * radius],
       light: .78 + .22 * Math.max(0, vertical * .45 + Math.sin(angle) * horizontal * .75) };
   }
-  function teddy(count) {
+  const side = () => Math.random() < .5 ? -1 : 1;
+  function sampleParts(count, parts) {
     const positions = new Float32Array(count * 3), colors = new Float32Array(count * 3);
+    let total = 0;
+    const limits = parts.map(([weight]) => (total += weight));
+    let part = 0;
+    for (let i = 0; i < count; i++) {
+      const selection = (i + .5) / count * total;
+      while (selection >= limits[part]) part++;
+      const [, color, sample] = parts[part];
+      const point = sample();
+      positions.set(point.position, i * 3);
+      colors.set(color.map(channel => channel * point.light), i * 3);
+    }
+    return { positions, colors };
+  }
+
+  function catEar(inner) {
+    const s = side(), height = Math.sqrt(Math.random()), across = Math.random();
+    const front = inner || Math.random() < .66;
+    const tipX = inner ? 1.15 : 1.26, tipY = inner ? 2.9 : 3.23;
+    const baseX = (inner ? .82 : .55) + across * (inner ? .49 : .98);
+    const baseY = (inner ? 2.22 : 2.03) + across * .13;
+    return {
+      position: [s * (tipX + (baseX - tipX) * height), tipY + (baseY - tipY) * height,
+        (inner ? .57 : front ? .49 : -.24) * height + .14 * (1 - height)],
+      light: front ? .98 : .83
+    };
+  }
+
+  function whiteCat(count) {
+    const white = [.98, .99, 1], paws = [1, .99, .98], pink = [1, .56, .69];
+    const charcoal = [.16, .19, .27], blue = [.32, .72, .94], whisker = [.72, .76, .89];
+    return sampleParts(count, [
+      [26, white, () => ellipsoid(0, 1.24, .08, 1.49, 1.18, 1.02)],
+      [19, white, () => ellipsoid(0, -.73, -.19, .94, 1.39, .83)],
+      [10, white, () => catEar(false)],
+      [4, pink, () => catEar(true)],
+      [10, white, () => ellipsoid(side() * .87, -1.43, -.1, .65, .66, .71)],
+      [9, paws, () => ellipsoid(side() * .43, -1.79, .69, .39, .33, .49)],
+      [7, white, () => {
+        const t = Math.random(), turn = t * Math.PI * .87, angle = Math.random() * Math.PI * 2;
+        const radius = .21 * (1 - t * .75), tangentX = Math.cos(turn) * 4.4, tangentY = 2.77 - Math.cos(t * Math.PI) * 1.28;
+        const offset = Math.cos(angle) * radius / Math.hypot(tangentX, tangentY);
+        return { position: [.86 + Math.sin(turn) * 1.62 - tangentY * offset,
+          -1.49 + t * 2.77 - Math.sin(t * Math.PI) * .41 + tangentX * offset,
+          -.36 + Math.sin(angle) * radius], light: .91 + .09 * Math.sin(angle) ** 2 };
+      }],
+      [4, paws, () => ellipsoid(side() * .24, .96, 1.04, .33, .21, .18)],
+      [3, charcoal, () => ellipsoid(side() * .55, 1.48, 1.02, .22, .26, .12)],
+      [2.5, blue, () => ellipsoid(side() * .55, 1.48, 1.12, .145, .18, .053)],
+      [1.5, charcoal, () => ellipsoid(side() * .55, 1.48, 1.17, .047, .141, .021)],
+      [1, paws, () => ellipsoid(side() * .55 - .047, 1.56, 1.19, .038, .041, .013)],
+      [1.5, pink, () => ellipsoid(0, 1.08, 1.2, .15, .088, .052)],
+      [2.5, whisker, () => {
+        const s = side(), t = Math.random(), row = Math.floor(Math.random() * 3) - 1;
+        return { position: [s * (.49 + t * 1.3), .94 + row * (.11 + t * .16) + .07 * t,
+          1.13 - t * .25], light: .98 };
+      }]
+    ]);
+  }
+
+  function teddy(count) {
     const brown = [.72, .36, .15], tan = [.86, .58, .32], dark = [.075, .04, .022];
-    const side = () => Math.random() < .5 ? -1 : 1;
-    const parts = [
+    return sampleParts(count, [
       [27, brown, () => ellipsoid(0, 1.65, 0, 1.17, 1.12, .88)],
       [24, brown, () => ellipsoid(0, -.45, 0, 1.02, 1.38, .78)],
       [10, brown, () => ellipsoid(side() * 1.05, 2.53, 0, .48, .49, .39)],
@@ -31,18 +91,7 @@
         const y = -1.25 + Math.floor(Math.random() * 8) * .17 + Math.random() * .075;
         return { position: [(Math.random() - .5) * .035, y, .78 * Math.sqrt(1 - ((y + .45) / 1.38) ** 2) + .025], light: 1 };
       }]
-    ];
-    for (let i = 0; i < count; i++) {
-      const selection = (i + .5) / count * 100; let cumulative = 0;
-      for (const [weight, color, sample] of parts) {
-        cumulative += weight;
-        if (selection < cumulative) {
-          const point = sample(); positions.set(point.position, i * 3);
-          colors.set(color.map(channel => channel * point.light), i * 3); break;
-        }
-      }
-    }
-    return { positions, colors };
+    ]);
   }
   function rose(count) {
     const positions = new Float32Array(count * 3), colors = new Float32Array(count * 3);
@@ -82,39 +131,32 @@
     }
     return { positions, colors };
   }
-  function create(count) {
-    const shapes = [], colors = [];
-    for (let shape = 0; shape < 4; shape++) {
-      if (shape === 1 || shape === 3) {
-        const result = shape === 1 ? rose(count) : teddy(count); shapes.push(result.positions); colors.push(result.colors); continue;
-      }
-      const p = new Float32Array(count * 3), c = new Float32Array(count * 3);
-      for (let i = 0; i < count; i++) {
-        let x, y, z, r, g, b;
-        const t = Math.random() * Math.PI * 2;
-        if (shape === 0) {
-          const radius = .85 + Math.random() * .3;
-          x = (16 * Math.sin(t) ** 3 * .45 + (Math.random() - .5) * .36) * radius;
-          y = ((13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t)) * .45 + (Math.random() - .5) * .36) * radius;
-          z = (Math.random() - .5) * .8; r = .58 + Math.random() * .17; g = .2 + Math.random() * .12; b = .85 + Math.random() * .15;
-        } else {
-          if (i < count * .12) {
-            const angle = Math.floor(Math.random() * 6) / 6 * Math.PI * 2 + (Math.random() - .5) * .4;
-            const u = Math.random(), radius = (.15 + Math.random() * .25) * u, w = (Math.random() - .5) * .12 * (1 - u * .5);
-            x = Math.cos(angle) * radius - Math.sin(angle) * w; z = Math.sin(angle) * radius + Math.cos(angle) * w;
-            y = 1.02 + Math.random() * .08 - u * .04; r = .1; g = .6; b = .15;
-          } else {
-            const h = .08 + Math.random() * .84, u = h + .08, radius = Math.sin(u * Math.PI) ** .55 * (1 - u * .45);
-            const seed = i >= count * .95, rr = seed ? radius * 1.06 : Math.sqrt(Math.random()) * radius;
-            x = rr * Math.cos(t); z = rr * Math.sin(t); y = 1 - h; r = seed ? 1 : .9; g = seed ? .8 : .05; b = seed ? .4 : .1;
-          }
-          x *= 3; y = y * 3 + .3; z *= 3;
-        }
-        p.set([x, y, z], i * 3); c.set([r, g, b], i * 3);
-      }
-      shapes.push(p); colors.push(c);
+  function heart(count) {
+    const positions = new Float32Array(count * 3), colors = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const t = Math.random() * Math.PI * 2, radius = .85 + Math.random() * .3;
+      const x = (16 * Math.sin(t) ** 3 * .45 + (Math.random() - .5) * .36) * radius;
+      const y = ((13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * .45 + (Math.random() - .5) * .36) * radius;
+      positions.set([x, y, (Math.random() - .5) * .8], i * 3);
+      colors.set([.58 + Math.random() * .17, .2 + Math.random() * .12, .85 + Math.random() * .15], i * 3);
     }
-    return { positions: shapes, colors, names: ['Corazón', 'Rosa', 'Fresa', 'Oso de peluche'] };
+    return { positions, colors };
+  }
+
+  function create(count) {
+    const figures = [
+      { name: 'Corazón', make: heart, size: .12 },
+      { name: 'Rosa', make: rose, size: .12, solid: true },
+      { name: 'Gato blanco', make: whiteCat, size: .15, solid: true, facesViewer: true },
+      { name: 'Oso de peluche', make: teddy, size: .15, solid: true }
+    ];
+    const generated = figures.map(figure => figure.make(count));
+    return {
+      positions: generated.map(figure => figure.positions),
+      colors: generated.map(figure => figure.colors),
+      names: figures.map(figure => figure.name),
+      appearance: figures.map(({ size, solid, facesViewer }) => ({ size, solid, facesViewer }))
+    };
   }
   window.GalaxyShapes = { create };
 })();
