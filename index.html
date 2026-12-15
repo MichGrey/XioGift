@@ -7,21 +7,23 @@
   <meta name="description" content="Galaxia interactiva de partículas, figuras y recuerdos.">
   <title>Nuestro universo</title>
   <link rel="icon" href="assets/rose.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/styles.css?v=recuerdos-locales">
+  <link rel="stylesheet" href="css/styles.css?v=audio-candado">
   <link rel="stylesheet" href="css/apology.css?v=escucha">
   <link rel="stylesheet" href="css/dedication.css?v=voz-primero">
   <link rel="stylesheet" href="css/serenade.css?v=pensando-en-ti">
   <link rel="stylesheet" href="css/christmas.css?v=jingle-bell-rock">
   <link rel="stylesheet" href="css/family.css?v=saltar-audio-familia">
-  <link rel="stylesheet" href="css/songs.css?v=tonos-por-cancion">
+  <link rel="stylesheet" href="css/songs.css?v=ocho-canciones">
+  <link rel="stylesheet" href="css/meaning.css?v=carta-lago">
+  <link rel="stylesheet" href="css/journey.css?v=en-cualquier-universo">
   <script defer src="assets/vendor/three.min.js"></script>
-  <script defer src="js/content.js?v=tonos-por-cancion"></script>
-  <script defer src="js/shapes.js?v=conejo-ajolote"></script>
+  <script defer src="js/content.js?v=ocho-canciones"></script>
+  <script defer src="js/shapes.js?v=en-cualquier-universo"></script>
   <script defer src="js/roses.js?v=garden-audio-5"></script>
   <script defer src="js/portal.js?v=garden-audio-5"></script>
   <script defer src="js/photo-galaxy.js?v=recuerdos-locales"></script>
-  <script defer src="js/scene.js?v=gato-blanco"></script>
-  <script defer src="js/app.js?v=tonos-y-recuerdos"></script>
+  <script defer src="js/scene.js?v=en-cualquier-universo"></script>
+  <script defer src="js/app.js?v=en-cualquier-universo"></script>
 </head>
 <body>
   <canvas id="universe" tabindex="0" aria-label="Galaxia 3D. Arrastra para girar; clic derecho o Mayús y arrastre para desplazar; rueda para acercar. Pulsa Tab para explorar las tarjetas."></canvas>
@@ -63,6 +65,7 @@
       <button class="photo-close" id="photo-unfocus" type="button" aria-label="Salir del zoom"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m8 8 16 16M24 8 8 24"/></svg></button>
     </div>
     <div class="portal-overlay" id="portal-overlay" role="status" hidden><div class="portal-copy"><p class="eyebrow">Un viaje entre recuerdos</p><h2 id="portal-label">Cruzando el portal</h2></div></div>
+    <p id="audio-lock-status" role="status" hidden></p>
     <div class="card-shortcuts" id="card-shortcuts" aria-label="Tarjetas de la galaxia">
       <button data-section="gustos" type="button">Tus gustos</button>
       <button data-section="historia" type="button">Tu familia</button>
@@ -73,6 +76,7 @@
       <button data-section="poemas" type="button">Feliz Navidad</button>
       <button data-section="motivos" type="button">Razones para amarte</button>
       <button data-section="canciones" type="button">Nuestras canciones</button>
+      <button data-section="viaje" type="button">En cualquier universo</button>
     </div>
   </main>
   <section id="interests-sky" class="interests-sky" aria-labelledby="sky-title" hidden>

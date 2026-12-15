@@ -210,5 +210,5 @@
       appearance: figures.map(({ size, solid, facesViewer }) => ({ size, solid, facesViewer }))
     };
   }
-  window.GalaxyShapes = { create };
+  window.GalaxyShapes = { create, rabbit };
 })();

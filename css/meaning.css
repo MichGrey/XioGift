@@ -1,0 +1,176 @@
+#content-dialog[data-meaning] {
+  --meaning-ivory: #fff3dc;
+  --meaning-gold: #f9d493;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overscroll-behavior: contain;
+  color: var(--meaning-ivory);
+  background: #090e21;
+}
+
+#content-dialog[data-meaning]::before,
+#content-dialog[data-meaning]::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+#content-dialog[data-meaning]::before {
+  background:
+    linear-gradient(90deg, #060a1dd6, #060a1d54 58%, #060a1d16 100%),
+    url('../assets/decor/meaning-lake.jpg') 61% center / cover no-repeat;
+}
+
+#content-dialog[data-meaning]::after {
+  background: #070d1c;
+  opacity: 0;
+  transition: opacity .65s ease;
+}
+
+#content-dialog[data-meaning]:has(.meaning-stage[data-opened])::after { opacity: .54; }
+
+#content-dialog[data-meaning] .dialog-shell {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 1240px);
+  margin-inline: auto;
+  padding: clamp(104px, 28svh, 245px) clamp(22px, 8vw, 96px) 64px;
+  transition: padding-top .55s ease;
+}
+
+#content-dialog[data-meaning]:has(.meaning-stage[data-opened]) .dialog-shell {
+  padding-top: clamp(88px, 11svh, 110px);
+}
+
+#content-dialog[data-meaning] .dialog-header,
+#content-dialog[data-meaning] .dialog-body { position: relative; }
+#content-dialog[data-meaning] .dialog-header { z-index: 2; padding: 0; border: 0; }
+#content-dialog[data-meaning] .dialog-body { min-height: 0; padding-top: clamp(28px, 5svh, 50px); }
+#content-dialog[data-meaning] .eyebrow { display: none; }
+
+#content-dialog[data-meaning] #dialog-title {
+  max-width: 13ch;
+  color: var(--meaning-ivory);
+  font: 400 clamp(44px, 8vw, 104px)/.96 var(--serif);
+  letter-spacing: -.064em;
+  text-shadow: 0 5px 34px #050716b3;
+  text-wrap: balance;
+}
+
+#content-dialog[data-meaning] .close-button,
+.meaning-music {
+  position: fixed;
+  z-index: 3;
+  top: max(16px, env(safe-area-inset-top));
+  min-height: 44px;
+  border-color: #f7daa285;
+  color: var(--meaning-ivory);
+  background: #11172ce8;
+}
+
+#content-dialog[data-meaning] .close-button {
+  right: max(16px, env(safe-area-inset-right));
+  width: 44px;
+}
+
+.meaning-music { right: calc(max(16px, env(safe-area-inset-right)) + 54px); }
+#content-dialog[data-meaning] button:hover { border-color: var(--meaning-gold); background: #2d3145; }
+#content-dialog[data-meaning] button:focus-visible { outline-color: var(--meaning-gold); }
+
+.meaning-open {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 52px;
+  padding: 13px 22px;
+  border-color: #f8d492ac;
+  border-radius: 28px;
+  color: var(--meaning-ivory);
+  background: #1c233caa;
+  box-shadow: 0 0 30px #ffd78126;
+  font: 400 20px var(--serif);
+}
+
+.meaning-open::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-block-start: 1.5px solid var(--meaning-gold);
+  border-inline-end: 1.5px solid var(--meaning-gold);
+  transform: rotate(45deg);
+}
+
+.meaning-fireflies { position: fixed; inset: 0; pointer-events: none; }
+.meaning-fireflies span {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffe3a0;
+  box-shadow: 0 0 10px 3px #ffd57994;
+  animation: meaning-drift var(--time) var(--delay) ease-in-out infinite alternate;
+}
+
+.meaning-fireflies span:nth-child(1) { --x: 7%; --y: 79%; --time: 7s; --delay: -1s; }
+.meaning-fireflies span:nth-child(2) { --x: 18%; --y: 67%; --time: 8s; --delay: -7s; }
+.meaning-fireflies span:nth-child(3) { --x: 35%; --y: 82%; --time: 9s; --delay: -3s; }
+.meaning-fireflies span:nth-child(4) { --x: 49%; --y: 72%; --time: 10s; --delay: -6s; }
+.meaning-fireflies span:nth-child(5) { --x: 58%; --y: 89%; --time: 7s; --delay: -4s; }
+.meaning-fireflies span:nth-child(6) { --x: 68%; --y: 64%; --time: 8s; --delay: -2s; }
+.meaning-fireflies span:nth-child(7) { --x: 77%; --y: 81%; --time: 9s; --delay: -8s; }
+.meaning-fireflies span:nth-child(8) { --x: 89%; --y: 70%; --time: 7s; --delay: -5s; }
+.meaning-fireflies span:nth-child(9) { --x: 95%; --y: 88%; --time: 8s; --delay: -1s; }
+
+.meaning-letters {
+  position: relative;
+  width: min(100%, 680px);
+  animation: meaning-letter-arrive .7s ease-out both;
+}
+
+.meaning-letters:focus { outline: none; }
+
+.meaning-letter {
+  padding: clamp(20px, 4vw, 45px);
+  border-block: 1px solid #eac78761;
+  border-inline-start: 2px solid #eac78799;
+  background: linear-gradient(135deg, #15203bf2, #0d1327e8);
+  box-shadow: 0 18px 65px #0005;
+}
+
+.meaning-letter + .meaning-letter { margin-top: 24px; }
+.meaning-letter h3 { margin: 0 0 21px; color: var(--meaning-gold); font: italic 400 clamp(26px, 4.4vw, 40px)/1.1 var(--serif); }
+.meaning-letter p { margin: 0 0 1em; font: 400 clamp(17px, 2vw, 21px)/1.65 var(--serif); white-space: pre-line; overflow-wrap: anywhere; }
+.meaning-letter p:last-child { margin-bottom: 0; color: var(--meaning-gold); font-style: italic; }
+
+@keyframes meaning-drift {
+  0% { opacity: .22; transform: translate(-15px, 18px); }
+  65% { opacity: .9; }
+  100% { opacity: .36; transform: translate(20px, -42px); }
+}
+
+@keyframes meaning-letter-arrive {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 600px) {
+  #content-dialog[data-meaning]::before { background-position: center, 76% center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #content-dialog[data-meaning]::after,
+  #content-dialog[data-meaning] .dialog-shell { transition: none; }
+  .meaning-fireflies span,
+  .meaning-letters { animation: none; }
+}

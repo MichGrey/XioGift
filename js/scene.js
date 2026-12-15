@@ -50,9 +50,10 @@
     ['videos', 'Audio', '♬', '#9cddff'],
     ['poemas', 'Feliz Navidad', '✦', '#ffdda6'],
     ['motivos', 'Razones para amarte', '♡', '#ff6a6a'],
-    ['canciones', 'Nuestras canciones', '♫', '#ffc581']
+    ['canciones', 'Nuestras canciones', '♫', '#ffc581'],
+    ['viaje', 'En cualquier universo', '✧', '#a5e4ff']
   ];
-  function cardTexture(title, symbol, accent) {
+  function cardTexture(title, symbol, accent, progress) {
     const c = document.createElement('canvas'); c.width = 432; c.height = 820;
     const ctx = c.getContext('2d');
     const w = c.width, h = c.height, center = w / 2;
@@ -76,11 +77,21 @@
     }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.shadowColor = accent; ctx.shadowBlur = 24;
-    ctx.fillStyle = '#fff6ff'; ctx.font = '104px Georgia'; ctx.fillText(symbol, center, 281);
+    ctx.fillStyle = '#fff6ff';
+    if (progress) {
+      ctx.strokeStyle = '#fff6ff';
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(center, 263, 28, Math.PI, 0); ctx.stroke();
+      ctx.strokeRect(center - 41, 263, 82, 58);
+      ctx.fillRect(center - 4, 283, 8, 17);
+    } else {
+      ctx.font = '104px Georgia'; ctx.fillText(symbol, center, 281);
+    }
     ctx.shadowColor = '#120a21'; ctx.shadowBlur = 9;
     ctx.font = 'bold 55px Georgia'; ctx.fillText(title, center, 477, w - 84);
     ctx.shadowBlur = 0;
     ctx.fillStyle = accent;
+    if (progress) { ctx.font = 'bold 40px Georgia'; ctx.fillText(progress, center, 585); }
     ctx.font = '22px Georgia'; ctx.fillText('✦', center, 55);
     ctx.font = '26px Georgia'; ctx.fillText('✧', center, 746);
     return new THREE.CanvasTexture(c);
@@ -347,6 +358,13 @@
   const api = window.Universe = {
     get paused() { return paused; }, get roses() { return roses; }, get shape() { return shapeIndex; }, get targetShape() { return targetShape; },
     get mode() { return mode; },
+    setAudioProgress(visited, total) {
+      const card = cards.children.find(item => item.userData.section === 'videos');
+      const [, title, symbol, accent] = cardSpecs.find(([section]) => section === 'videos');
+      card.material.map.dispose();
+      card.material.map = cardTexture(title, symbol, accent, visited < total ? `${visited}/${total}` : null);
+      requestDraw();
+    },
     portalAudioFinished(played = true) {
       if (!portalState || reduced) return;
       portalState.waitingForAudio = false;

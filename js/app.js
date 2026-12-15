@@ -3,6 +3,16 @@
   const content = window.SITE_CONTENT || {};
   const $ = id => document.getElementById(id);
   const scene = window.Universe;
+  const shortcuts = [...document.querySelectorAll('[data-section]')];
+  const audioShortcut = shortcuts.find(button => button.dataset.section === 'videos');
+  const requiredVisits = new Set(shortcuts.map(button => button.dataset.section).filter(name => name !== 'videos'));
+  const visitedSections = new Set();
+  const progressKey = 'xio-gift:visited-sections';
+  const audioLockStatus = $('audio-lock-status');
+  try {
+    const saved = JSON.parse(window.localStorage?.getItem(progressKey) || '[]');
+    if (Array.isArray(saved)) saved.filter(name => requiredVisits.has(name)).forEach(name => visitedSections.add(name));
+  } catch { /* En modo privado el progreso puede quedar solo en esta visita. */ }
   const dialog = $('content-dialog'), body = $('dialog-body');
   const controls = $('gallery-controls'), music = $('music');
   const portalAudio = $('portal-audio');
@@ -34,6 +44,7 @@
     poemas: { title: 'Feliz Navidad', symbol: '✦', empty: 'Una carta de Navidad', detail: 'La carta estará aquí.' },
     motivos: { title: 'Razones para amarte', symbol: '♡', empty: 'Razones para amarte', detail: 'Las razones estarán aquí.' },
     canciones: { title: 'Te amo como en nuestras canciones', symbol: '♫', empty: 'Nuestras canciones', detail: 'Las canciones estarán aquí.' },
+    viaje: { title: 'En cualquier universo' },
     planes: { title: 'Planes', symbol: '✧', empty: 'Planes por imaginar', detail: 'Este espacio está reservado para sus planes.' },
     detalles: { title: 'Disculpas', symbol: '❀', empty: 'Disculpas', detail: 'El mensaje estará aquí.' },
     fotos: { title: 'Recuerdos', symbol: '▧', empty: 'Los recuerdos tendrán su lugar', detail: 'Las fotografías aparecerán aquí cuando estén listas.' },
@@ -52,6 +63,26 @@
     try { return ['http:', 'https:', 'file:'].includes(new URL(value, document.baseURI).protocol) ? value : null; }
     catch { return null; }
   }
+  function updateAudioLock() {
+    const count = visitedSections.size, total = requiredVisits.size;
+    const locked = count < total;
+    audioShortcut.textContent = locked ? `🔒 Audio ${count}/${total}` : 'Audio';
+    if (locked) {
+      audioShortcut.setAttribute('aria-disabled', 'true');
+      audioShortcut.setAttribute('aria-label', `Audio bloqueado. ${count} de ${total} tarjetas vistas`);
+    } else {
+      audioShortcut.removeAttribute('aria-disabled');
+      audioShortcut.removeAttribute('aria-label');
+    }
+    scene?.setAudioProgress?.(count, total);
+  }
+  function recordSectionVisit(name) {
+    if (!requiredVisits.has(name) || visitedSections.has(name)) return;
+    visitedSections.add(name);
+    try { window.localStorage?.setItem(progressKey, JSON.stringify([...visitedSections])); }
+    catch { /* La visita ya quedó registrada en memoria. */ }
+    updateAudioLock();
+  }
   if (content.brand) $('brand-name').textContent = content.brand;
   if (content.title) document.title = content.title;
   if (content.heading) $('hero-title').textContent = content.heading;
@@ -62,6 +93,8 @@
     dialog.removeAttribute('data-dedication');
     dialog.removeAttribute('data-serenade');
     dialog.removeAttribute('data-christmas');
+    dialog.removeAttribute('data-meaning');
+    dialog.removeAttribute('data-journey');
     dialog.removeAttribute('data-family');
     dialog.removeAttribute('data-songs');
     if (activeMedia && ['AUDIO', 'VIDEO'].includes(activeMedia.tagName)) {
@@ -91,6 +124,7 @@
     envelope.setAttribute('aria-disabled', 'true');
     apologyMusic.currentTime = 0;
     apology.showModal();
+    recordSectionVisit('detalles');
     scene?.setSuspended?.(true);
     envelope.focus({ preventScroll: true });
     restoreApologyMusicVolume();
@@ -397,6 +431,7 @@
     ascent.hidden = true;
     sky.inert = false;
     skyReturn.focus();
+    recordSectionVisit('gustos');
   }
   function projectSkyImages() {
     const halfWidth = skyField.clientWidth / 2, halfHeight = skyField.clientHeight / 2;
@@ -721,47 +756,175 @@
       dialog.scrollTop = 0;
     });
     stage.append(preview, letters);
-    const track = content.musicaNavidad;
+    attachLetterMusic(stage, open, content.musicaNavidad, 'christmas-music');
+    body.append(stage);
+  }
+  function attachLetterMusic(container, open, track, className) {
     const source = safeSource(track?.src);
-    if (source) {
-      const title = track.titulo || 'Música de Navidad';
-      const audio = createAudio(source, title);
-      audio.controls = false;
-      audio.hidden = true;
-      audio.loop = true;
-      audio.volume = .35;
+    if (!source) return;
+    const title = track.titulo || 'Música de la carta';
+    const audio = createAudio(source, title);
+    audio.controls = false;
+    audio.hidden = true;
+    audio.loop = true;
+    audio.volume = .35;
 
-      const toggle = textElement('button', 'Reproducir música', 'text-button christmas-music');
-      toggle.type = 'button';
-      toggle.hidden = true;
-      toggle.title = title;
-      const status = textElement('span', '', 'sr-only');
-      status.setAttribute('role', 'status');
-      function updateToggle() {
-        const action = audio.paused ? 'Reproducir' : 'Pausar';
-        toggle.textContent = `${action} música`;
-        toggle.setAttribute('aria-label', `${action} ${title}`);
-      }
-      function playTrack(requested = false) {
-        status.textContent = '';
-        audio.play().catch(error => {
-          if (requested && activeMedia === audio && error.name !== 'AbortError') {
-            status.textContent = `No se pudo reproducir ${title}.`;
-          }
-        });
-      }
-      for (const event of ['play', 'pause', 'error']) audio.addEventListener(event, updateToggle);
-      toggle.addEventListener('click', () => {
-        if (audio.paused) playTrack(true);
-        else audio.pause();
-      });
-      open.addEventListener('click', () => {
-        toggle.hidden = false;
-        playTrack();
-      });
-      updateToggle();
-      stage.append(audio, toggle, status);
+    const toggle = textElement('button', '', `text-button ${className}`);
+    toggle.type = 'button';
+    toggle.hidden = true;
+    toggle.title = title;
+    const status = textElement('span', '', 'sr-only');
+    status.setAttribute('role', 'status');
+    function updateToggle() {
+      const action = audio.paused ? 'Reproducir' : 'Pausar';
+      toggle.textContent = `${action} música`;
+      toggle.setAttribute('aria-label', `${action} ${title}`);
     }
+    function playTrack(requested = false) {
+      status.textContent = '';
+      audio.play().catch(error => {
+        if (requested && activeMedia === audio && error.name !== 'AbortError') {
+          status.textContent = `No se pudo reproducir ${title}.`;
+        }
+      });
+    }
+    for (const event of ['play', 'pause', 'error']) audio.addEventListener(event, updateToggle);
+    toggle.addEventListener('click', () => {
+      if (audio.paused) playTrack(true);
+      else audio.pause();
+    });
+    open.addEventListener('click', () => {
+      toggle.hidden = false;
+      playTrack();
+    }, { once: true });
+    updateToggle();
+    container.append(audio, toggle, status);
+  }
+  function renderMeaningLetter() {
+    dialog.setAttribute('data-meaning', '');
+    const stage = textElement('div', '', 'meaning-stage');
+    const lights = textElement('div', '', 'meaning-fireflies');
+    lights.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 9; i++) lights.append(textElement('span', ''));
+
+    const open = textElement('button', 'Leer la carta', 'meaning-open');
+    open.type = 'button';
+    open.setAttribute('aria-controls', 'meaning-letters');
+    const letters = textElement('div', '', 'meaning-letters');
+    letters.id = 'meaning-letters';
+    letters.setAttribute('role', 'region');
+    letters.setAttribute('aria-label', 'Carta para Xiomara');
+    letters.tabIndex = -1;
+    letters.hidden = true;
+    for (const item of items) {
+      const letter = textElement('article', '', 'meaning-letter');
+      if (item.titulo) letter.append(textElement('h3', item.titulo));
+      for (const paragraph of item.texto.trim().split(/\n\s*\n/)) {
+        letter.append(textElement('p', paragraph));
+      }
+      letters.append(letter);
+    }
+    open.addEventListener('click', () => {
+      stage.setAttribute('data-opened', '');
+      open.hidden = true;
+      letters.hidden = false;
+      letters.focus({ preventScroll: true });
+    });
+    stage.append(lights, open, letters);
+    attachLetterMusic(stage, open, content.musicaPalabras, 'meaning-music');
+    body.append(stage);
+  }
+  function drawJourneyRabbit(canvas) {
+    const figure = window.GalaxyShapes?.rabbit(1300);
+    if (!figure) return;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff3cc';
+    ctx.shadowColor = '#e9cbff';
+    ctx.shadowBlur = 4;
+    const { positions, colors } = figure;
+    for (let i = 0; i < positions.length; i += 3) {
+      ctx.globalAlpha = .25 + colors[i] * .65;
+      const radius = .55 + colors[i + 2] * .65;
+      ctx.beginPath();
+      ctx.arc(140 + positions[i] * 60, 173 - positions[i + 1] * 42, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  function renderJourney() {
+    dialog.setAttribute('data-journey', '');
+    const stops = [
+      { key: 'door', title: 'La puerta azul', image: 'universo-puerta.jpg', action: 'Abrir la puerta', next: 'Ir al puente' },
+      { key: 'bridge', title: 'El puente de los ositos', image: 'universo-puente.jpg', action: 'Encender los faroles', next: 'Ir al jardín' },
+      { key: 'garden', title: 'El jardín del conejito', image: 'universo-conejito.jpg', action: 'Seguir al conejito', next: 'Volver al comienzo' }
+    ];
+    const stage = textElement('section', '', 'journey-stage');
+    const landscapes = textElement('div', '', 'journey-landscapes');
+    landscapes.setAttribute('aria-hidden', 'true');
+    for (const stop of stops) {
+      const image = textElement('img', '', `journey-landscape journey-landscape-${stop.key}`);
+      image.src = `assets/decor/${stop.image}`;
+      image.alt = '';
+      landscapes.append(image);
+    }
+
+    const art = textElement('div', '', 'journey-art');
+    art.setAttribute('aria-hidden', 'true');
+    const doorway = textElement('div', '', 'journey-doorway');
+    doorway.append(textElement('div', '', 'journey-door'));
+    const lanterns = textElement('div', '', 'journey-lanterns');
+    const trail = textElement('div', '', 'journey-trail');
+    for (let i = 0; i < 6; i++) {
+      lanterns.append(textElement('span', ''));
+      trail.append(textElement('span', ''));
+    }
+    const rabbit = textElement('canvas', '', 'journey-rabbit');
+    rabbit.width = 280;
+    rabbit.height = 270;
+    drawJourneyRabbit(rabbit);
+    art.append(doorway, lanterns, trail, rabbit);
+
+    const panel = textElement('div', '', 'journey-panel');
+    const progress = textElement('p', '', 'journey-progress');
+    const heading = textElement('h3', '', 'journey-heading');
+    heading.tabIndex = -1;
+    const note = textElement('blockquote', 'Gracias por hacer tan bonitos los ratos que compartimos, Xio.', 'journey-note');
+    const actions = textElement('div', '', 'journey-actions');
+    const back = textElement('button', 'Volver', 'journey-back');
+    const act = textElement('button', '', 'journey-button');
+    const next = textElement('button', '', 'journey-button');
+    back.type = act.type = next.type = 'button';
+    actions.append(act, next, back);
+    panel.append(progress, heading, note, actions);
+    stage.append(landscapes, art, panel);
+    let current = 0;
+
+    function showStop(index, focusHeading = false) {
+      current = index;
+      const stop = stops[current];
+      stage.setAttribute('data-stop', stop.key);
+      stage.removeAttribute('data-active');
+      progress.textContent = `${current + 1} de ${stops.length}`;
+      heading.textContent = stop.title;
+      act.textContent = stop.action;
+      next.textContent = stop.next;
+      act.hidden = false;
+      next.hidden = note.hidden = true;
+      back.hidden = current === 0;
+      if (focusHeading) heading.focus({ preventScroll: true });
+    }
+    act.addEventListener('click', () => {
+      stage.setAttribute('data-active', '');
+      next.hidden = false;
+      if (current === stops.length - 1) {
+        note.hidden = false;
+        note.tabIndex = -1;
+        note.focus({ preventScroll: true });
+      } else next.focus({ preventScroll: true });
+      act.hidden = true;
+    });
+    next.addEventListener('click', () => showStop((current + 1) % stops.length, true));
+    back.addEventListener('click', () => showStop(current - 1, true));
+    showStop(0);
     body.append(stage);
   }
   const familyPhotos = (Array.isArray(content.familia?.fotos) ? content.familia.fotos : [])
@@ -930,6 +1093,7 @@
   function render() {
     disposeMedia();
     controls.hidden = true;
+    if (currentSection === 'viaje') { renderJourney(); return; }
     if (currentSection === 'videos' && dedicationTracks.length) {
       renderDedication(); return;
     }
@@ -957,6 +1121,7 @@
     }
     if (currentSection === 'motivos') { renderSerenade(); return; }
     if (currentSection === 'poemas') { renderChristmas(); return; }
+    if (currentSection === 'palabras') { renderMeaningLetter(); return; }
     if (!['fotos', 'videos'].includes(currentSection)) {
       for (const item of items) {
         const article = textElement('article', '', 'reading-entry');
@@ -996,6 +1161,7 @@
     $('gallery-prev').textContent = name === 'fotos' ? 'Anterior foto' : 'Anterior';
     $('gallery-next').textContent = name === 'fotos' ? 'Siguiente foto' : 'Siguiente';
     render(); showDialog(sections[name].title);
+    if (name !== 'fotos' || preview || !scene?.enterPhotoGalaxy) recordSectionVisit(name);
   }
   function showDialog(title) {
     $('dialog-title').textContent = title;
@@ -1026,6 +1192,12 @@
     updatePhotoMusic();
   }
   function requestOpen(name, trigger) {
+    if (name === 'videos' && visitedSections.size < requiredVisits.size) {
+      audioLockStatus.hidden = false;
+      audioLockStatus.textContent = `🔒 Audio · ${visitedSections.size}/${requiredVisits.size} tarjetas vistas. Visitá las demás para abrirlo.`;
+      return;
+    }
+    audioLockStatus.hidden = true;
     // Inicia el portal en el mismo gesto que autoriza reproducir la canción.
     if (name === 'gustos' && content.gustos?.length) { openSky(trigger); return; }
     if (name === 'videos' && dedicationTracks.length) { openSection(name, trigger); return; }
@@ -1037,12 +1209,13 @@
     if (scene?.focusCard) scene.focusCard(name, show);
     else show();
   }
-  document.querySelectorAll('[data-section]').forEach(button => button.addEventListener('click', () => requestOpen(button.dataset.section, button)));
+  updateAudioLock();
+  shortcuts.forEach(button => button.addEventListener('click', () => requestOpen(button.dataset.section, button)));
   $('enter-button').addEventListener('click', () => {
     $('start-overlay').hidden = true; scene?.start();
     if (musicSource && music.paused) playMusic();
   });
-  if (scene) scene.onSelect = name => requestOpen(name, [...document.querySelectorAll('[data-section]')].find(button => button.dataset.section === name));
+  if (scene) scene.onSelect = name => requestOpen(name, shortcuts.find(button => button.dataset.section === name));
   if (scene) {
     scene.onWorldChange = (mode, destination) => {
       const photos = mode === 'photos', portal = mode === 'portal';
@@ -1057,6 +1230,7 @@
       } else {
         portalAudio.pause();
         if (photos) {
+          recordSectionVisit('fotos');
           music.pause();
           if (photoMusicSource) {
             photoMusic.currentTime = 0;

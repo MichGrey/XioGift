@@ -1,6 +1,6 @@
 # Nuestro universo
 
-Regalo en una galaxia 3D con nueve tarjetas en órbita, tres aros de neón y figuras de partículas. Tus gustos reúne las imágenes y el disco de «Right Here» con la luna de Coraline. Las cartas, los recuerdos y la grabación están preparados para recibir el contenido personal.
+Regalo en una galaxia 3D con diez tarjetas en órbita, tres aros de neón y figuras de partículas. Tus gustos reúne las imágenes y el disco de «nuts» con la luna de Coraline. Las cartas, los recuerdos y la grabación están preparados para recibir el contenido personal.
 
 ## Abrir la página
 
@@ -44,14 +44,15 @@ Edita únicamente `js/content.js` para agregar contenido. Las rutas parten de `i
 | Tus gustos | `gustos` (el portal sube al cielo, donde cada par de imágenes flota en lados opuestos) |
 | Tu familia | `historia` |
 | Disculpas | `detalles` |
-| Lo que significas para mí | `palabras` |
+| Lo que significas para mí | `palabras` y `musicaPalabras` |
 | Recuerdos | `fotos` |
 | Audio | `audioDedicatoria`, `audioDedicatoria.cancion` y `audioDedicatoria.foto` para el botón «111» |
 | Feliz Navidad | `poemas` |
 | Razones para amarte | `motivos` (una entrada con `texto` por razón) y `musicaMotivos` |
 | Nuestras canciones | `canciones` |
+| En cualquier universo | Recorrido interactivo de tres escenas |
 
-«Right Here» suena desde `assets/audio/right-here.mp3` al entrar en Tus gustos. Toca el disco para pausar o reanudar la canción. Al volver a la galaxia principal, la música de fondo retoma desde el punto en que se pausó si estaba sonando antes del portal.
+«nuts» suena desde `assets/audio/nuts.mp3` al entrar en Tus gustos. Toca el disco para pausar o reanudar la canción. Al volver a la galaxia principal, la música de fondo retoma desde el punto en que se pausó si estaba sonando antes del portal.
 
 Audio abre un cielo a pantalla completa. La onda circular alrededor de la luna marca el avance de la pista y al tocar el cielo aparecen destellos. El mensaje de voz da paso a «Mi Bello Ángel», con una lluvia de estrellas y letra sincronizada que sigue el audio al adelantar o retroceder. Al cerrar Audio, la música principal retoma desde donde quedó si estaba sonando.
 
@@ -96,7 +97,7 @@ La paleta da protagonismo al morado con estrellas violetas, tarjetas lavanda y a
 - La figura central rota y cambia automáticamente en el orden corazón, rosa, gato blanco, oso de peluche, conejo y ajolote rosa. Cada transformación dura 2,2 segundos y empieza cada 5 segundos. El gato, el conejo y el ajolote giran hacia la cámara al aparecer.
 - Las galerías aceptan botones y teclas izquierda/derecha. Las fotos también aceptan deslizamiento horizontal; los videos tienen controles nativos.
 - La tarjeta Recuerdos muestra Entrar en la galaxia. El portal reproduce el audio local de Kirby y espera tres segundos más después de que termine; no tiene barra de carga. Lleva a una segunda escena con la imagen de un jardín de rosas como fondo, sin arbustos, sendero ni rosas modelados en 3D. La galaxia principal conserva su escenario.
-- Desde Tus gustos, sube por las nubes hasta «Viaje por tu mente». Arrastra con el mouse o usa las flechas para girar las imágenes, y usa + y − para ajustar el zoom. Toca una imagen para verla a pantalla completa y sal con la X o Escape. El disco gira mientras suena «Right Here».
+- Desde Tus gustos, sube por las nubes hasta «Viaje por tu mente». Arrastra con el mouse o usa las flechas para girar las imágenes, y usa + y − para ajustar el zoom. Toca una imagen para verla a pantalla completa y sal con la X o Escape. El disco gira mientras suena «nuts».
 - Agrega las fotografías a la lista `fotos` de `js/content.js`: la segunda galaxia las carga al entrar. Si la lista está vacía aparecen ocho marcos de espera, sin fotografías inventadas. Toca una foto para que la cámara se acerque a ella y la ponga de frente dentro del espacio. No se abre una ventana. Durante el zoom solo se ven las flechas anterior/siguiente y una X para volver a la vista general. El desplazamiento entre fotografías dura 1,7 segundos y se controla con cada clic. Las teclas izquierda/derecha también cambian la foto; Escape sale del zoom. Volver a nuestro universo, o Escape fuera del zoom, regresa por el portal a la escena original.
 - El portal respeta movimiento reducido: en ese caso el cambio de escena es inmediato. La pausa de animaciones también se aplica a las fotos flotantes.
 - Escape cierra las ventanas y devuelve el foco al botón de origen.

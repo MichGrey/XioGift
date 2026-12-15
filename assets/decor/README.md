@@ -29,3 +29,24 @@ Prompt utilizado: “Use case: stylized-concept. Asset type: a wide cinematic fu
 `family-amusement-park.jpg` es el fondo del álbum «Tu familia», creado con la herramienta integrada ImageGen y guardado en JPEG para la web.
 
 > Use case: stylized-concept. Asset: landscape 16:9 full-screen backdrop for an interactive family photo album themed as a daytime amusement park. Beautiful outdoor amusement park in bright sunny late morning with a saturated blue sky and light clouds. A big colorful Ferris wheel fills the upper right, partly reaching toward center. On the left, colorful striped carousel canopy with ornate golden trim and a row of festive triangular bunting crossing the upper sky. At the edges, leafy trees and a few colorful low midway rides. Open sunlit pedestrian midway in the center with soft warm yellows and a clear atmospheric distance for overlaying a photo gallery. Place a stretch of bunting and part of the Ferris wheel near the center so they're still visible in a portrait crop. Realistic, vibrant editorial travel photography with clean pale blue, golden yellow, cherry red and turquoise accents, natural daylight and soft clouds. No people, no dark sky, no night lights, no big top tents, no text, no logos, no watermark.
+## Lago de «Lo que significas para mí»
+
+`meaning-lake.jpg` es el fondo de la carta, creado con la herramienta integrada ImageGen y guardado en JPEG para la web.
+
+> Use case: stylized-concept. Asset: full-screen 16:9 photographic backdrop for a quiet, intimate letter on a personal website. A still alpine lake at late blue hour. Deep ink-blue water, a low ivory moon in the mid-right sky with a long, narrow reflection, very distant hazy mountains, a few tiny warm glowing fireflies over the lake, subtle warm peach at the horizon. Thin reeds and dark meadow grasses frame only the far edges. Keep the left half dark with ample clear space for large cream website text, and keep the lake and moon legible in a vertical crop centered slightly to the right. Elegant photographic realism, subtle film grain, restrained indigo and pale ivory, no people, no buildings, no objects on the water, no text, no typography, no watermark.
+
+## Paisajes de «En cualquier universo»
+
+Los tres fondos se crearon con la herramienta integrada ImageGen y se guardaron en JPEG para la web.
+
+`universo-puerta.jpg`
+
+> Use case: illustration-story. Asset: 16:9 fullscreen background for the first scene of an interactive personal website. A secluded, magical gothic garden at twilight, seen at eye level. In the central-right half sits a low, empty old stone arch with cool blue rim light and blue ivy, leading into darkness. Stone tiles, tiny ferns, soft night fog and very subtle moonlight. Keep room inside the arch for a website-controlled blue door, no actual door in the artwork. The left side and bottom are darker and quiet for cream-colored app controls. Keep the arch visible in a centered portrait crop. Photoreal cinematic fantasy, deep cobalt and teal, beautiful natural texture, no people, no text, no signage, no watermark. Original setting.
+
+`universo-puente.jpg`
+
+> Use case: illustration-story. Asset: 16:9 cinematic web background for a personal interactive gift. At sunset, a small wooden footbridge crosses a quiet stream in a dreamlike park with rose-pink flowering trees. Two small, original, softly silhouetted people in cozy clothes and rounded teddy-bear hats stand together at the center bridge, seen from behind at a distance, no faces visible. Bridge runs diagonally in a pleasing wide composition, centered slightly right. Several unlit vintage lanterns and tranquil water reflections, petals in the distance. Leave the left and lower foreground softly shadowed for user interface elements. Bridge and silhouettes should survive a centered portrait crop. Photoreal cinematic fantasy with muted warm pink, mauve and plum. No text, no signage, no watermark, no game interface.
+
+`universo-conejito.jpg`
+
+> Use case: illustration-story. Asset: 16:9 cinematic web background for an original interactive gift. A low angle through a magical old garden at blue hour, dewy cream and purple flowers framing a clear winding path that sweeps through the middle and curves to a warmly lit opening at upper right in the distance. Velvet indigo shadows with fireflies, soft amber and lavender glows. The ground at center must be open and dark for a small luminous particle rabbit to be composited on the webpage. Leave quiet space at bottom and left for interface controls. Keep the path visible in a centered portrait crop. Photoreal cinematic fantasy with natural detail, no animals, no people, no typography, no watermark.

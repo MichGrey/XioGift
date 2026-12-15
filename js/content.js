@@ -22,7 +22,21 @@ window.SITE_CONTENT = {
       { src: 'assets/familia/foto-10.jpg', descripcion: 'Perrito acostado en el césped, mirando a la cámara.' }
     ]
   },
-  palabras: [],
+  palabras: [{ titulo: 'Para Xiomara', texto: `Espero que te guste este detalle. Aquí te quiero expresar todo lo que significás para mí, Yamilett Xiomara Rozas. Conocerte ha sido lo que más me ha gustado del año y lo que más feliz me ha hecho. Significás tanto que trato de ponerlo en palabras y me cuesta.
+
+Quería decirte que me importás más que nada en el mundo. Sos mi persona favorita, la persona de la que me enamoré y la tercera persona que he amado. Sos con quien siempre quiero pasar rato y a cuyo lado quiero estar en cualquier momento. Sos quien me llena, quien me vuelve loco. Sos mi prioridad. Me encantaría conocerte en persona algún día, por más difícil que sea.
+
+También sos mi mejor amiga, en quien más confío y, sobre todo, mi lugar seguro. Te he confiado mis peores lados y te has aguantado el dolor de cabeza que soy. Quiero que sepás que te quiero muchísimo. Sinceramente, me encantaría abrazarte, estar a tu lado y acompañarte siempre. Sos la persona que temo que me haga falta.
+
+Muchas gracias por toda la paciencia que me has tenido. Para mí sos una gran persona y quiero darte las gracias por hacerme tan feliz. Pasar rato con vos siempre me hace feliz. Me encanta todo de vos y significás demasiado para mí, en serio. Espero haberte hecho tan feliz como vos me has hecho a mí.
+
+Sos una persona hermosa de la que me enamoré y siempre hago todo para hacerte feliz. Espero que disfrutés este detallazo que me mandé. Va con mucho cariño y con un abrazo incluido. Ojalá lo sintás.
+
+Te quiero mucho y te amo, mi Xio hermosa.` }],
+  musicaPalabras: {
+    titulo: 'Nuestra Felicidad',
+    src: 'assets/audio/nuestra-felicidad.mp3'
+  },
   poemas: [{ titulo: 'Para Xiomara', texto: `Quería desearte una muy feliz Navidad. Sos una chica increíble que se merece todo lo bueno que pueda existir. Deseo que disfrute este bonito día y que le llenen de regalos.
 
 Espero que le guste este detalle que le hice por Navidad. Quería decirle que usted es mi regalo de Navidad, así que estoy feliz de haberla conocido, Xio. Pásala lindo y disfruta mucho. No te sobrepases tomando, que me debés cuidar vos a mí JAJAJA.
@@ -45,7 +59,9 @@ Te deseo una muy feliz Navidad, Xiomara.` }],
     { titulo: 'Pastel Con Nutella', src: 'assets/audio/canciones/pastel-con-nutella.mp3', tono: 'cobre' },
     { titulo: 'Star Shopping', src: 'assets/audio/canciones/star-shopping.mp3', tono: 'azul' },
     { titulo: '¿Hasta Dónde Te Quiero?', src: 'assets/audio/canciones/hasta-donde-te-quiero.mp3', tono: 'coral' },
-    { titulo: 'Æternum', src: 'assets/audio/canciones/aeternum.mp3', tono: 'verde' }
+    { titulo: 'Æternum', src: 'assets/audio/canciones/aeternum.mp3', tono: 'verde' },
+    { titulo: 'Berlin', src: 'assets/audio/canciones/berlin.mp3', tono: 'turquesa' },
+    { titulo: 'Por Esos Ojos', src: 'assets/audio/canciones/por-esos-ojos.mp3', tono: 'dorado' }
   ],
   motivos: [
     'Tu gran corazón',
@@ -231,10 +247,10 @@ Ojalá algún día perdonés mi egoísta forma de ser. Lamento todo el desgaste 
     ]
   ],
   disco: {
-    titulo: 'Right Here',
-    artista: 'Lil Peep feat. Horse Head',
+    titulo: 'nuts',
+    artista: 'Lil Peep, rainy bear',
     portada: 'assets/gustos/coraline.jpg',
-    src: 'assets/audio/right-here.mp3'
+    src: 'assets/audio/nuts.mp3'
   },
   musica: {
     src: 'assets/audio/i-love-you.mp3',

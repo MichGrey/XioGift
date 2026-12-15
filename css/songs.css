@@ -67,6 +67,8 @@
 .songs-booth[data-tone='azul'] { --songs-vinyl: #3c5073; --songs-label: #a0b8d8; }
 .songs-booth[data-tone='coral'] { --songs-vinyl: #824a46; --songs-label: #e5a296; }
 .songs-booth[data-tone='verde'] { --songs-vinyl: #3d6456; --songs-label: #9dc7ad; }
+.songs-booth[data-tone='turquesa'] { --songs-vinyl: #386068; --songs-label: #8dc2c3; }
+.songs-booth[data-tone='dorado'] { --songs-vinyl: #756438; --songs-label: #dfc37c; }
 
 .songs-turntable {
   position: relative;

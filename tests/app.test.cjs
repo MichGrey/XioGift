@@ -47,6 +47,10 @@ function setup(content, withScene = false, viewport = {}) {
   const frames = new Map();
   const universe = { paused: false, roses: true, start() {}, setPaused(value) { this.paused = value; }, setRoses(value) { this.roses = value; }, rotate() {} };
   const window = { SITE_CONTENT: content, Universe: universe, innerWidth: viewport.width || 1400, innerHeight: viewport.height || 900, devicePixelRatio: 2, addEventListener() {}, removeEventListener() {} };
+  window.localStorage = viewport.storage;
+  if (viewport.audioUnlocked) {
+    window.localStorage = { getItem: () => JSON.stringify(buttons.map(button => button.dataset.section)) };
+  }
   const rendered = {};
   const THREE = { ...require('../assets/vendor/three.min.js'), WebGLRenderer: class { setPixelRatio() {} setSize() {} render(scene, camera) { scene.updateMatrixWorld(); camera.updateMatrixWorld(); rendered.scene = scene; rendered.camera = camera; } dispose() {} } };
   const context = vm.createContext({ window, document, THREE, URL, console, matchMedia: () => ({ matches: false, addEventListener() {} }),
@@ -66,7 +70,7 @@ const empty = () => ({ historia: [], palabras: [], fotos: [], videos: [], musica
 test('Los archivos locales de la música y la dedicatoria están disponibles', () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
-  for (const key of ['historia', 'palabras', 'planes', 'videos']) assert.equal(context.window.SITE_CONTENT[key].length, 0);
+  for (const key of ['historia', 'planes', 'videos']) assert.equal(context.window.SITE_CONTENT[key].length, 0);
   assert.match(context.window.SITE_CONTENT.detalles[0].texto, /Genuinamente lo siento, mi Xio linda\.$/);
   assert.equal(context.window.SITE_CONTENT.musica.src, 'assets/audio/i-love-you.mp3');
   assert.ok(fs.statSync(path.join(root, context.window.SITE_CONTENT.musica.src)).size > 0);
@@ -145,7 +149,7 @@ test('Audio reproduce la voz, cambia a la canción y restaura la música princip
       }
     }
   };
-  const { ids, buttons } = setup(content);
+  const { ids, buttons } = setup(content, false, { audioUnlocked: true });
   await ids['enter-button'].emit('click');
   ids.music.currentTime = 42;
   await buttons.find(button => button.dataset.section === 'videos').emit('click');
@@ -218,6 +222,8 @@ test('El portal de ascenso abre Tus gustos y cambia de canción sin perder la po
   assert.equal(ids['sky-ascent'].hidden, false);
   assert.equal(ids['scene-area'].inert, true);
   const skyAudio = ids['sky-audio'], skyDisc = ids['sky-disc'];
+  assert.equal(content.disco.titulo, 'nuts');
+  assert.equal(content.disco.src, 'assets/audio/nuts.mp3');
   assert.equal(skyAudio.src, content.disco.src);
   assert.equal(ids['sky-disc-cover'].src, content.disco.portada);
   assert.ok(fs.statSync(path.join(root, skyAudio.src)).size > 0);
@@ -303,8 +309,8 @@ test('La canción empieza al entrar al universo y se puede pausar o reanudar', a
   ids['music-toggle'].emit('click'); await Promise.resolve(); assert.equal(ids.music.paused, false);
 });
 test('Todas las secciones vacías abren, cierran y restauran el foco', () => {
-  const { ids, buttons, document } = setup(empty());
-  for (const button of buttons) {
+  const { ids, buttons, document } = setup(empty(), false, { audioUnlocked: true });
+  for (const button of buttons.filter(button => button.dataset.section !== 'viaje')) {
     button.emit('click');
     assert.equal(ids['content-dialog'].open, true);
     assert.equal(ids['dialog-body'].children[0].className, 'empty-state');
@@ -314,10 +320,99 @@ test('Todas las secciones vacías abren, cierran y restauran el foco', () => {
     assert.equal(document.body.style.overflow, '');
   }
 });
+test('Audio cuenta cada tarjeta una vez y se desbloquea después de las nueve visitas', async () => {
+  let saved;
+  const storage = { getItem: () => saved, setItem: (_, value) => { saved = value; } };
+  const { ids, buttons } = setup(empty(), false, { storage });
+  const audio = buttons.find(button => button.dataset.section === 'videos');
+  const others = buttons.filter(button => button !== audio);
+  await audio.emit('click');
+  assert.notEqual(ids['content-dialog'].open, true);
+  assert.match(ids['audio-lock-status'].textContent, /0\/9/);
+
+  async function visit(button) {
+    await button.emit('click');
+    await ids['dialog-close'].emit('click');
+  }
+  await visit(others[0]);
+  await visit(others[0]);
+  assert.match(audio.textContent, /1\/9/);
+  await audio.emit('click');
+  assert.notEqual(ids['content-dialog'].open, true);
+  for (const button of others.slice(1)) await visit(button);
+  assert.equal(audio.textContent, 'Audio');
+  assert.equal(audio.attrs['aria-disabled'], undefined);
+  await audio.emit('click');
+  assert.equal(ids['dialog-title'].textContent, 'Audio');
+  assert.equal(ids['content-dialog'].open, true);
+
+  const reloaded = setup(empty(), false, { storage });
+  assert.equal(reloaded.buttons.find(button => button.dataset.section === 'videos').textContent, 'Audio');
+});
+test('En cualquier universo revela la nota tras recorrer la puerta, el puente y el jardín', async () => {
+  const { ids, buttons, document } = setup(empty());
+  const card = buttons.find(button => button.dataset.section === 'viaje');
+  await card.emit('click');
+  assert.equal(ids['dialog-title'].textContent, 'En cualquier universo');
+  const [stage] = ids['dialog-body'].children;
+  const [landscapes, , panel] = stage.children;
+  for (const image of landscapes.children) assert.ok(fs.statSync(path.join(root, image.src)).size > 0);
+  const [progress, heading, note, actions] = panel.children;
+  const [act, next, back] = actions.children;
+  assert.equal(progress.textContent, '1 de 3');
+  assert.equal(next.hidden, true);
+  assert.equal(back.hidden, true);
+  await act.emit('click');
+  assert.equal(stage.attrs['data-active'], '');
+  assert.equal(document.activeElement, next);
+  await next.emit('click');
+  assert.equal(heading.textContent, 'El puente de los ositos');
+  assert.equal(next.hidden, true);
+  await act.emit('click');
+  await next.emit('click');
+  assert.equal(heading.textContent, 'El jardín del conejito');
+  assert.equal(note.hidden, true);
+  await act.emit('click');
+  assert.equal(note.hidden, false);
+  assert.match(note.textContent, /compartimos, Xio\.$/);
+  await next.emit('click');
+  assert.equal(progress.textContent, '1 de 3');
+  assert.equal(note.hidden, true);
+  await ids['dialog-close'].emit('click');
+  assert.equal(document.activeElement, card);
+});
 test('El texto personal se muestra literalmente y no se interpreta como HTML', () => {
   const content = empty(); content.palabras = [{ titulo: 'Carta', texto: '<img src=x onerror=alert(1)>\nSegundo párrafo' }];
   const { ids, buttons } = setup(content); buttons.find(button => button.dataset.section === 'palabras').emit('click');
-  assert.equal(ids['dialog-body'].children[0].children[1].textContent, content.palabras[0].texto);
+  const [, open, letters] = ids['dialog-body'].children[0].children;
+  open.emit('click');
+  assert.equal(letters.children[0].children[1].textContent, content.palabras[0].texto);
+});
+test('Lo que significas para mí abre la carta con Nuestra Felicidad', async () => {
+  const context = vm.createContext({ window: {} });
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
+  const content = context.window.SITE_CONTENT;
+  assert.ok(fs.statSync(path.join(root, content.musicaPalabras.src)).size > 0);
+  const { ids, buttons, document } = setup(content);
+  const card = buttons.find(button => button.dataset.section === 'palabras');
+  await ids['enter-button'].emit('click');
+  await card.emit('click');
+  assert.equal(ids['content-dialog'].attrs['data-meaning'], '');
+  const [, open, letters, audio, toggle] = ids['dialog-body'].children[0].children;
+  assert.equal(letters.hidden, true);
+  assert.equal(audio.paused, true);
+  await open.emit('click');
+  assert.equal(letters.hidden, false);
+  assert.equal(document.activeElement, letters);
+  assert.equal(audio.src, content.musicaPalabras.src);
+  assert.equal(audio.paused, false);
+  assert.equal(ids.music.paused, true);
+  assert.equal(toggle.attrs['aria-label'], 'Pausar Nuestra Felicidad');
+  await ids['dialog-close'].emit('click');
+  assert.equal(audio.src, '');
+  assert.equal(audio.paused, true);
+  assert.equal(ids.music.paused, false);
+  assert.equal(document.activeElement, card);
 });
 test('Nuestras canciones cambia de pista y restaura la música principal al cerrar', async () => {
   const context = vm.createContext({ window: {} });
@@ -332,7 +427,8 @@ test('Nuestras canciones cambia de pista y restaura la música principal al cerr
   const [, player] = booth.children;
   const [list, audio] = player.children;
   assert.deepEqual(list.children.map(row => row.children[0].children[1].children[0].textContent), [
-    'Right Here', 'Otra Vez Te Soñé', 'Pastel Con Nutella', 'Star Shopping', '¿Hasta Dónde Te Quiero?', 'Æternum'
+    'Right Here', 'Otra Vez Te Soñé', 'Pastel Con Nutella', 'Star Shopping', '¿Hasta Dónde Te Quiero?', 'Æternum',
+    'Berlin', 'Por Esos Ojos'
   ]);
   for (const track of content.canciones) assert.ok(fs.statSync(path.join(root, track.src)).size > 0);
   assert.equal(audio.controls, false);
@@ -347,10 +443,10 @@ test('Nuestras canciones cambia de pista y restaura la música principal al cerr
   await second.emit('click');
   assert.equal(booth.attrs['data-playing'], 'false');
   assert.equal(booth.attrs['data-tone'], 'rosa');
-  const [last] = list.children[5].children;
+  const [last] = list.children[7].children;
   await last.emit('click');
-  assert.equal(audio.src, content.canciones[5].src);
-  assert.equal(booth.attrs['data-tone'], 'verde');
+  assert.equal(audio.src, content.canciones[7].src);
+  assert.equal(booth.attrs['data-tone'], 'dorado');
   await ids['dialog-close'].emit('click');
   assert.equal(audio.src, '');
   assert.equal(ids.music.paused, false);
@@ -362,7 +458,7 @@ test('El botón 111 muestra el tatuaje sin pausar el audio', async () => {
   const content = context.window.SITE_CONTENT;
   const photo = content.audioDedicatoria.foto;
   assert.ok(fs.statSync(path.join(root, photo.src)).size > 0);
-  const { ids, buttons, document } = setup(content);
+  const { ids, buttons, document } = setup(content, false, { audioUnlocked: true });
   await buttons.find(button => button.dataset.section === 'videos').emit('click');
   const [panel] = ids['dialog-body'].children;
   const [, , dock, keepsake] = panel.children;
@@ -600,7 +696,7 @@ test('Rechaza rutas ejecutables y descarta errores de imágenes anteriores', () 
 });
 test('Navegar y cerrar libera videos; la música se pausa durante el video', async () => {
   const content = empty(); content.videos = [{ src: 'a.mp4' }, { src: 'b.mp4' }]; content.musica = { src: 'song.mp3' };
-  const { ids, buttons } = setup(content);
+  const { ids, buttons } = setup(content, false, { audioUnlocked: true });
   ids['music-toggle'].emit('click'); await Promise.resolve(); assert.equal(ids.music.paused, false);
   buttons.find(button => button.dataset.section === 'videos').emit('click'); const first = ids['dialog-body'].children[0].children[0];
   await first.play(); assert.equal(ids.music.paused, true);
@@ -713,7 +809,8 @@ test('El enfoque viaja por fuera del centro, orienta la tarjeta y restaura la vi
   ids['enter-button'].emit('click'); step();
   const saved = rendered.camera.position.clone();
   const cards = rendered.scene.getObjectByName('UniverseCards');
-  assert.equal(cards.children.length, 9);
+  assert.equal(cards.children.length, 10);
+  assert.ok(cards.children.some(card => card.userData.section === 'viaje'));
   assert.ok(cards.children.some(card => card.userData.section === 'canciones'));
   assert.ok(!cards.children.some(card => card.userData.section === 'disco'));
   assert.ok(cards.children.every(card => Math.abs(Math.hypot(card.position.x, card.position.z) - 14) < .001));
