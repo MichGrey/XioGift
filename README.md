@@ -1,6 +1,6 @@
 # Nuestro universo
 
-Regalo en una galaxia 3D con diez tarjetas en órbita, tres aros de neón y figuras de partículas. Tus gustos reúne las imágenes y el disco de «nuts» con la luna de Coraline. Las cartas, los recuerdos y la grabación están preparados para recibir el contenido personal.
+Regalo en una galaxia 3D con once tarjetas en órbita, tres aros de neón y figuras de partículas. Tus gustos reúne las imágenes y el disco de «nuts» con la luna de Coraline. Las cartas, los recuerdos y la grabación están preparados para recibir el contenido personal.
 
 ## Abrir la página
 
@@ -51,6 +51,7 @@ Edita únicamente `js/content.js` para agregar contenido. Las rutas parten de `i
 | Razones para amarte | `motivos` (una entrada con `texto` por razón) y `musicaMotivos` |
 | Nuestras canciones | `canciones` |
 | En cualquier universo | Recorrido interactivo de tres escenas |
+| Una Coca pa’l camino | Una nota con una lata y burbujas animadas |
 
 «nuts» suena desde `assets/audio/nuts.mp3` al entrar en Tus gustos. Toca el disco para pausar o reanudar la canción. Al volver a la galaxia principal, la música de fondo retoma desde el punto en que se pausó si estaba sonando antes del portal.
 

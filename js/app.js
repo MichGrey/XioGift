@@ -45,6 +45,7 @@
     motivos: { title: 'Razones para amarte', symbol: '♡', empty: 'Razones para amarte', detail: 'Las razones estarán aquí.' },
     canciones: { title: 'Te amo como en nuestras canciones', symbol: '♫', empty: 'Nuestras canciones', detail: 'Las canciones estarán aquí.' },
     viaje: { title: 'En cualquier universo' },
+    coca: { title: 'Una Coca pa’l camino' },
     planes: { title: 'Planes', symbol: '✧', empty: 'Planes por imaginar', detail: 'Este espacio está reservado para sus planes.' },
     detalles: { title: 'Disculpas', symbol: '❀', empty: 'Disculpas', detail: 'El mensaje estará aquí.' },
     fotos: { title: 'Recuerdos', symbol: '▧', empty: 'Los recuerdos tendrán su lugar', detail: 'Las fotografías aparecerán aquí cuando estén listas.' },
@@ -95,6 +96,7 @@
     dialog.removeAttribute('data-christmas');
     dialog.removeAttribute('data-meaning');
     dialog.removeAttribute('data-journey');
+    dialog.removeAttribute('data-coca');
     dialog.removeAttribute('data-family');
     dialog.removeAttribute('data-songs');
     if (activeMedia && ['AUDIO', 'VIDEO'].includes(activeMedia.tagName)) {
@@ -1109,10 +1111,23 @@
     updateAudio();
     playAudio();
   }
+  function renderCoca() {
+    dialog.setAttribute('data-coca', '');
+    const art = textElement('div', '', 'coca-art');
+    const can = textElement('img', '', 'coca-can');
+    can.src = 'assets/decor/coca-cola.png';
+    can.alt = 'Una lata roja de Coca-Cola cubierta de gotitas.';
+    const bubbles = textElement('div', '', 'coca-bubbles');
+    bubbles.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 7; i++) bubbles.append(textElement('span', ''));
+    art.append(bubbles, can);
+    body.append(textElement('p', 'Aquí una Coca pa’ disfrutar más el camino.', 'coca-message'), art);
+  }
   function render() {
     disposeMedia();
     controls.hidden = true;
     if (currentSection === 'viaje') { renderJourney(); return; }
+    if (currentSection === 'coca') { renderCoca(); return; }
     if (currentSection === 'videos' && dedicationTracks.length) {
       renderDedication(); return;
     }

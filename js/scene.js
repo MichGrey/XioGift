@@ -51,7 +51,8 @@
     ['poemas', 'Feliz Navidad', '✦', '#ffdda6'],
     ['motivos', 'Razones para amarte', '♡', '#ff6a6a'],
     ['canciones', 'Nuestras canciones', '♫', '#ffc581'],
-    ['viaje', 'En cualquier universo', '✧', '#a5e4ff']
+    ['viaje', 'En cualquier universo', '✧', '#a5e4ff'],
+    ['coca', 'Una Coca', '○', '#ff837b']
   ];
   function cardTexture(title, symbol, accent, progress) {
     const c = document.createElement('canvas'); c.width = 432; c.height = 820;

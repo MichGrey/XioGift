@@ -310,7 +310,7 @@ test('La canción empieza al entrar al universo y se puede pausar o reanudar', a
 });
 test('Todas las secciones vacías abren, cierran y restauran el foco', () => {
   const { ids, buttons, document } = setup(empty(), false, { audioUnlocked: true });
-  for (const button of buttons.filter(button => button.dataset.section !== 'viaje')) {
+  for (const button of buttons.filter(button => !['viaje', 'coca'].includes(button.dataset.section))) {
     button.emit('click');
     assert.equal(ids['content-dialog'].open, true);
     assert.equal(ids['dialog-body'].children[0].className, 'empty-state');
@@ -320,7 +320,7 @@ test('Todas las secciones vacías abren, cierran y restauran el foco', () => {
     assert.equal(document.body.style.overflow, '');
   }
 });
-test('Audio cuenta cada tarjeta una vez y se desbloquea después de las nueve visitas', async () => {
+test('Audio cuenta cada tarjeta una vez y se desbloquea después de las diez visitas', async () => {
   let saved;
   const storage = { getItem: () => saved, setItem: (_, value) => { saved = value; } };
   const { ids, buttons } = setup(empty(), false, { storage });
@@ -328,7 +328,7 @@ test('Audio cuenta cada tarjeta una vez y se desbloquea después de las nueve vi
   const others = buttons.filter(button => button !== audio);
   await audio.emit('click');
   assert.notEqual(ids['content-dialog'].open, true);
-  assert.match(ids['audio-lock-status'].textContent, /0\/9/);
+  assert.match(ids['audio-lock-status'].textContent, /0\/10/);
 
   async function visit(button) {
     await button.emit('click');
@@ -336,7 +336,7 @@ test('Audio cuenta cada tarjeta una vez y se desbloquea después de las nueve vi
   }
   await visit(others[0]);
   await visit(others[0]);
-  assert.match(audio.textContent, /1\/9/);
+  assert.match(audio.textContent, /1\/10/);
   await audio.emit('click');
   assert.notEqual(ids['content-dialog'].open, true);
   for (const button of others.slice(1)) await visit(button);
@@ -348,6 +348,19 @@ test('Audio cuenta cada tarjeta una vez y se desbloquea después de las nueve vi
 
   const reloaded = setup(empty(), false, { storage });
   assert.equal(reloaded.buttons.find(button => button.dataset.section === 'videos').textContent, 'Audio');
+});
+test('Una Coca pa’l camino muestra el mensaje y devuelve el foco a su tarjeta', async () => {
+  const { ids, buttons, document } = setup(empty());
+  const card = buttons.find(button => button.dataset.section === 'coca');
+  await card.emit('click');
+  assert.equal(ids['dialog-title'].textContent, 'Una Coca pa’l camino');
+  assert.equal(ids['content-dialog'].attrs['data-coca'], '');
+  const [message, art] = ids['dialog-body'].children;
+  assert.equal(message.textContent, 'Aquí una Coca pa’ disfrutar más el camino.');
+  assert.ok(fs.statSync(path.join(root, art.children[1].src)).size > 0);
+  await ids['dialog-close'].emit('click');
+  assert.equal(ids['content-dialog'].attrs['data-coca'], undefined);
+  assert.equal(document.activeElement, card);
 });
 test('En cualquier universo revela la nota tras recorrer la puerta, el puente y el jardín', async () => {
   const context = vm.createContext({ window: {} });
@@ -826,8 +839,9 @@ test('El enfoque viaja por fuera del centro, orienta la tarjeta y restaura la vi
   ids['enter-button'].emit('click'); step();
   const saved = rendered.camera.position.clone();
   const cards = rendered.scene.getObjectByName('UniverseCards');
-  assert.equal(cards.children.length, 10);
+  assert.equal(cards.children.length, 11);
   assert.ok(cards.children.some(card => card.userData.section === 'viaje'));
+  assert.ok(cards.children.some(card => card.userData.section === 'coca'));
   assert.ok(cards.children.some(card => card.userData.section === 'canciones'));
   assert.ok(!cards.children.some(card => card.userData.section === 'disco'));
   assert.ok(cards.children.every(card => Math.abs(Math.hypot(card.position.x, card.position.z) - 14) < .001));

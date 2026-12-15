@@ -50,3 +50,9 @@ Los tres fondos se crearon con la herramienta integrada ImageGen y se guardaron 
 `universo-conejito.jpg`
 
 > Use case: illustration-story. Asset: 16:9 cinematic web background for an original interactive gift. A low angle through a magical old garden at blue hour, dewy cream and purple flowers framing a clear winding path that sweeps through the middle and curves to a warmly lit opening at upper right in the distance. Velvet indigo shadows with fireflies, soft amber and lavender glows. The ground at center must be open and dark for a small luminous particle rabbit to be composited on the webpage. Leave quiet space at bottom and left for interface controls. Keep the path visible in a centered portrait crop. Photoreal cinematic fantasy with natural detail, no animals, no people, no typography, no watermark.
+
+## Una Coca pa’l camino
+
+`coca-cola.png` se creó con la herramienta integrada ImageGen y se guardó en PNG con transparencia para la web.
+
+> Use case: product-mockup. Asset: transparent cutout for a small celebratory surprise card on a personal website. One authentic-looking classic red Coca-Cola aluminum soda can, cold and covered with fine condensation droplets, unopened, slightly tilted about 12 degrees to the right, front label facing the camera, entire object centered with some transparent padding. Classic clear white flowing Coca-Cola logotype as on the can, no other large textual elements. Beautiful photoreal studio product photography, glossy red reflections, silver top and base, a clean rim light to separate it from a deep burgundy website backdrop. Single can only. No hand, glass, splash, props, cast shadow, or scenery. Actual transparent background. No watermark.
