@@ -1114,14 +1114,41 @@
   function renderCoca() {
     dialog.setAttribute('data-coca', '');
     const art = textElement('div', '', 'coca-art');
+    art.id = 'coca-art';
     const can = textElement('img', '', 'coca-can');
     can.src = 'assets/decor/coca-cola.png';
     can.alt = 'Una lata roja de Coca-Cola cubierta de gotitas.';
     const bubbles = textElement('div', '', 'coca-bubbles');
     bubbles.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < 7; i++) bubbles.append(textElement('span', ''));
-    art.append(bubbles, can);
-    body.append(textElement('p', 'Aquí una Coca pa’ disfrutar más el camino.', 'coca-message'), art);
+    const toast = textElement('div', '', 'coca-toast');
+    toast.hidden = true;
+    const portrait = textElement('img', '', 'coca-bojack');
+    portrait.src = 'assets/gustos/bojack-horseman.jpg';
+    portrait.alt = 'Retrato ilustrado de BoJack Horseman.';
+    const shot = textElement('span', '', 'coca-shot');
+    shot.setAttribute('aria-hidden', 'true');
+    toast.append(portrait, shot);
+    art.append(bubbles, can, toast);
+
+    const copy = textElement('div', '', 'coca-copy');
+    const invitation = 'Tómese una coquita y comparta un shot con BoJack Horseman.';
+    const message = textElement('p', invitation, 'coca-message');
+    message.setAttribute('aria-live', 'polite');
+    const action = textElement('button', 'Brindar con BoJack', 'coca-action');
+    action.type = 'button';
+    action.setAttribute('aria-controls', art.id);
+    action.addEventListener('click', () => {
+      const showToast = toast.hidden;
+      toast.hidden = !showToast;
+      can.hidden = bubbles.hidden = showToast;
+      if (showToast) art.setAttribute('data-toast', '');
+      else art.removeAttribute('data-toast');
+      message.textContent = showToast ? '¡Salud, Xio!' : invitation;
+      action.textContent = showToast ? 'Volver a la Coca' : 'Brindar con BoJack';
+    });
+    copy.append(message, action);
+    body.append(copy, art);
   }
   function render() {
     disposeMedia();

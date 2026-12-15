@@ -53,15 +53,36 @@
 #content-dialog[data-coca] .close-button:hover { background: #68182f; }
 #content-dialog[data-coca] .close-button:focus-visible { outline-color: var(--coca-cream); }
 
-.coca-message {
+#content-dialog[data-coca]:has(.coca-art[data-toast]) {
+  background:
+    radial-gradient(ellipse at 74% 48%, #47477d 0%, #242244 45%, transparent 72%),
+    linear-gradient(135deg, #221529, #110e22);
+}
+
+.coca-copy {
   grid-column: 1;
   grid-row: 2;
   align-self: start;
+}
+
+.coca-message {
   max-width: 25ch;
   margin: 22px 0 0;
   color: #ffdfc7;
   font: italic 400 clamp(19px, 3vw, 29px)/1.34 var(--serif);
 }
+
+.coca-action {
+  min-height: 46px;
+  margin-top: 17px;
+  padding: 9px 17px;
+  border: 1px solid #fff1d7;
+  border-radius: 25px;
+  color: #411928;
+  background: #fff1d7;
+  font-weight: 700;
+}
+.coca-action:hover { border-color: #ffcea3; background: #ffcea3; }
 
 .coca-art {
   --coca-art-height: clamp(270px, 57svh, 440px);
@@ -81,6 +102,50 @@
   object-fit: contain;
   filter: drop-shadow(10px 20px 20px #2506119e);
   animation: coca-arrive .7s cubic-bezier(.18, .72, .29, 1) both;
+}
+
+.coca-toast {
+  position: relative;
+  height: var(--coca-art-height);
+  padding: 8px 44px 8px 12px;
+  animation: coca-arrive .65s ease-out both;
+}
+
+.coca-bojack {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  padding: 5px;
+  border-radius: 12px;
+  background: #fff1d7;
+  object-fit: contain;
+  box-shadow: 0 15px 28px #0b0816b8;
+  transform: rotate(-5deg);
+}
+
+.coca-shot {
+  position: absolute;
+  right: 4%;
+  bottom: 4%;
+  width: clamp(50px, 8vw, 85px);
+  aspect-ratio: .85;
+  border: 2px solid #f8d7a8c2;
+  border-radius: 18% 18% 24% 24% / 8% 8% 16% 16%;
+  background: linear-gradient(105deg, #fff1e65c, transparent 24%, transparent 70%, #fff1e638),
+    linear-gradient(transparent 33%, #f8cc87 34%, #d59140 64%, #7f411e 92%);
+  box-shadow: 0 8px 15px #140a17a6, inset 0 -7px #ffedd557;
+  transform: rotate(10deg);
+  animation: coca-toast-lift .7s ease-out both;
+}
+.coca-shot::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 14%;
+  border: 1.5px solid #fff6d2;
+  border-radius: 50%;
+  background: #1e163e55;
 }
 
 .coca-bubbles { position: absolute; inset: 0; pointer-events: none; }
@@ -114,16 +179,21 @@
   32% { opacity: .88; }
   to { opacity: 0; transform: translate(12px, -65px) scale(1.18); }
 }
+@keyframes coca-toast-lift {
+  from { opacity: 0; transform: translateY(18px) rotate(-6deg); }
+  to { opacity: 1; transform: rotate(10deg); }
+}
 
 @media (max-width: 620px) {
   #content-dialog[data-coca] .dialog-shell { grid-template-columns: minmax(0, 1fr); padding: 58px 20px 25px; text-align: center; }
   #content-dialog[data-coca] .dialog-header { justify-content: center; }
   #content-dialog[data-coca] #dialog-title { font-size: clamp(42px, 9.7vw, 58px); }
   .coca-art { --coca-art-height: clamp(190px, 38svh, 300px); grid-column: 1; grid-row: 2; margin-top: 14px; }
-  .coca-message { grid-row: 3; margin: 13px auto 0; }
+  .coca-copy { grid-row: 3; }
+  .coca-message { margin: 13px auto 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .coca-can, .coca-bubbles span { animation: none; }
+  .coca-can, .coca-toast, .coca-shot, .coca-bubbles span { animation: none; }
   .coca-bubbles span { opacity: .56; }
 }

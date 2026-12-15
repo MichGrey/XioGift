@@ -349,15 +349,26 @@ test('Audio cuenta cada tarjeta una vez y se desbloquea después de las diez vis
   const reloaded = setup(empty(), false, { storage });
   assert.equal(reloaded.buttons.find(button => button.dataset.section === 'videos').textContent, 'Audio');
 });
-test('Una Coca pa’l camino muestra el mensaje y devuelve el foco a su tarjeta', async () => {
+test('Una Coca pa’l camino alterna entre la lata y el brindis con BoJack', async () => {
   const { ids, buttons, document } = setup(empty());
   const card = buttons.find(button => button.dataset.section === 'coca');
   await card.emit('click');
   assert.equal(ids['dialog-title'].textContent, 'Una Coca pa’l camino');
   assert.equal(ids['content-dialog'].attrs['data-coca'], '');
-  const [message, art] = ids['dialog-body'].children;
-  assert.equal(message.textContent, 'Aquí una Coca pa’ disfrutar más el camino.');
-  assert.ok(fs.statSync(path.join(root, art.children[1].src)).size > 0);
+  const [copy, art] = ids['dialog-body'].children;
+  const [message, action] = copy.children;
+  const [, can, toast] = art.children;
+  assert.equal(message.textContent, 'Tómese una coquita y comparta un shot con BoJack Horseman.');
+  assert.ok(fs.statSync(path.join(root, can.src)).size > 0);
+  assert.ok(fs.statSync(path.join(root, toast.children[0].src)).size > 0);
+  assert.equal(toast.hidden, true);
+  await action.emit('click');
+  assert.equal(can.hidden, true);
+  assert.equal(toast.hidden, false);
+  assert.equal(message.textContent, '¡Salud, Xio!');
+  await action.emit('click');
+  assert.equal(can.hidden, false);
+  assert.equal(toast.hidden, true);
   await ids['dialog-close'].emit('click');
   assert.equal(ids['content-dialog'].attrs['data-coca'], undefined);
   assert.equal(document.activeElement, card);
