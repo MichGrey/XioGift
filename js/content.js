@@ -11,9 +11,12 @@ window.SITE_CONTENT = {
   historia: [],
   familia: {
     audio: 'assets/familia/audio.ogg',
-    fotos: ['01', '02', '03', '04', '05', '06', '07', '08', '09'].map(numero => ({
-      src: `assets/familia/foto-${numero}.jpg`
-    }))
+    fotos: [
+      ...['01', '02', '03', '04', '05', '06', '07', '08', '09'].map(numero => ({
+        src: `assets/familia/foto-${numero}.jpg`
+      })),
+      { src: 'assets/familia/foto-10.jpg', descripcion: 'Perrito acostado en el césped, mirando a la cámara.' }
+    ]
   },
   palabras: [],
   poemas: [{ titulo: 'Para Xiomara', texto: `Quería desearte una muy feliz Navidad. Sos una chica increíble que se merece todo lo bueno que pueda existir. Deseo que disfrute este bonito día y que le llenen de regalos.
@@ -111,11 +114,21 @@ También te pido perdón por todo el acoso que te causó tanta intranquilidad y 
 Nunca fue mi intención ser tan difícil de tratar y nunca me había aferrado tanto a alguien. Así que te pido mis más sinceras disculpas por todas esas malas actitudes que te hirieron y te hicieron sentir mal, por todas las veces que actué impulsivamente y enojado, y por las cosas que dije, que te lastimaron y de las que tanto me arrepiento.
 
 Ojalá algún día perdonés mi egoísta forma de ser. Lamento todo el desgaste que te he generado. Genuinamente lo siento, mi Xio linda.` }],
-  fotos: [],
+  fotos: [
+    { titulo: 'Un ramo de rosas', src: 'assets/images/recuerdo-01.jpg', descripcion: 'Dos avatares junto a un ramo de rosas rojas.' },
+    { titulo: 'Juntos en AFK World', src: 'assets/images/recuerdo-02.jpg', descripcion: 'Dos avatares de pelo blanco posan juntos en AFK World.' },
+    { titulo: 'Bajo los árboles rosados', src: 'assets/images/recuerdo-03.jpg', descripcion: 'Dos avatares con gorros de osito frente a un puente.' },
+    { titulo: 'En rojo y negro', src: 'assets/images/recuerdo-04.jpg', descripcion: 'Dos avatares vestidos de rojo y negro junto a una puerta verde.' },
+    { titulo: 'En morado', src: 'assets/images/recuerdo-05.jpg', descripcion: 'Dos avatares con atuendos morados y negros junto a una puerta verde.' }
+  ],
   videos: [],
   audioDedicatoria: {
     titulo: 'Mensaje de voz',
     src: 'assets/audio/mensaje-de-voz.ogg',
+    foto: {
+      src: 'assets/dedicatoria/tatuaje-111.jpg',
+      descripcion: 'Tatuaje de una balanza rodeada de estrellas y una luna, con el número 111.'
+    },
     onda: [
       95, 81, 73, 76, 87, 91, 77, 75, 95, 70, 73, 88, 77, 92,
       81, 88, 71, 79, 85, 100, 76, 75, 69, 86, 76, 81, 90, 80,

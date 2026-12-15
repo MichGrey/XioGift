@@ -1,6 +1,6 @@
 # Nuestro universo
 
-Regalo en una galaxia 3D con ocho tarjetas en órbita, tres aros de neón y figuras de partículas. Tus gustos reúne las imágenes y el disco de «Right Here» con la luna de Coraline. Las cartas, los recuerdos y la grabación están preparados para recibir el contenido personal.
+Regalo en una galaxia 3D con nueve tarjetas en órbita, tres aros de neón y figuras de partículas. Tus gustos reúne las imágenes y el disco de «Right Here» con la luna de Coraline. Las cartas, los recuerdos y la grabación están preparados para recibir el contenido personal.
 
 ## Abrir la página
 
@@ -46,9 +46,10 @@ Edita únicamente `js/content.js` para agregar contenido. Las rutas parten de `i
 | Disculpas | `detalles` |
 | Lo que significas para mí | `palabras` |
 | Recuerdos | `fotos` |
-| Audio | `audioDedicatoria` y `audioDedicatoria.cancion` |
+| Audio | `audioDedicatoria`, `audioDedicatoria.cancion` y `audioDedicatoria.foto` para el botón «111» |
 | Feliz Navidad | `poemas` |
 | Razones para amarte | `motivos` (una entrada con `texto` por razón) y `musicaMotivos` |
+| Nuestras canciones | Reúne `audioDedicatoria.cancion`, `musicaMotivos` y `disco` |
 
 «Right Here» suena desde `assets/audio/right-here.mp3` al entrar en Tus gustos. Toca el disco para pausar o reanudar la canción. Al volver a la galaxia principal, la música de fondo retoma desde el punto en que se pausó si estaba sonando antes del portal.
 

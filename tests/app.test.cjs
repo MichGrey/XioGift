@@ -29,12 +29,17 @@ function setup(content, withScene = false, viewport = {}) {
     pause() { this.paused = true; this.emit('pause'); }
     load() { this.loads = (this.loads || 0) + 1; }
   }
-  const ids = Object.fromEntries([...fs.readFileSync(path.join(root, 'index.html'), 'utf8').matchAll(/id="([^"]+)"/g)].map(x => [x[1], new Element()]));
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const ids = Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(x => [x[1], new Element()]));
   ids['interests-sky'].hidden = true;
   ids['sky-ascent'].hidden = true;
   ids['apology-letter'].hidden = true;
   ids.music.tagName = 'AUDIO';
-  const buttons = ['historia', 'palabras', 'fotos', 'videos', 'poemas', 'motivos', 'detalles', 'gustos'].map(name => { const el = new Element('button'); el.dataset.section = name; return el; });
+  const buttons = [...html.matchAll(/data-section="([^"]+)"/g)].map(([, name]) => {
+    const button = new Element('button');
+    button.dataset.section = name;
+    return button;
+  });
   document = { body: new Element('body'), baseURI: 'http://localhost/', activeElement: buttons[0], hidden: false,
     getElementById: id => ids[id], querySelectorAll: () => buttons, createElement: tag => new Element(tag), listeners: {},
     addEventListener(name, callback) { this.listeners[name] = callback; }, removeEventListener() {} };
@@ -61,7 +66,7 @@ const empty = () => ({ historia: [], palabras: [], fotos: [], videos: [], musica
 test('Los archivos locales de la música y la dedicatoria están disponibles', () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
-  for (const key of ['historia', 'palabras', 'planes', 'fotos', 'videos']) assert.equal(context.window.SITE_CONTENT[key].length, 0);
+  for (const key of ['historia', 'palabras', 'planes', 'videos']) assert.equal(context.window.SITE_CONTENT[key].length, 0);
   assert.match(context.window.SITE_CONTENT.detalles[0].texto, /Genuinamente lo siento, mi Xio linda\.$/);
   assert.equal(context.window.SITE_CONTENT.musica.src, 'assets/audio/i-love-you.mp3');
   assert.ok(fs.statSync(path.join(root, context.window.SITE_CONTENT.musica.src)).size > 0);
@@ -77,10 +82,29 @@ test('Los archivos locales de la música y la dedicatoria están disponibles', (
     assert.ok(inicio >= previousEnd && fin > inicio && texto.trim());
     previousEnd = fin;
   }
-  for (const folder of ['images', 'videos']) {
-    const files = fs.readdirSync(path.join(root, 'assets', folder), { recursive: true });
-    assert.ok(!files.some(file => /\.(mp3|mp4|m4a|jpe?g|png|webp)$/i.test(file)));
+  const videos = fs.readdirSync(path.join(root, 'assets', 'videos'), { recursive: true });
+  assert.ok(!videos.some(file => /\.(mp3|mp4|m4a|jpe?g|png|webp)$/i.test(file)));
+});
+test('Recuerdos crea una tarjeta por cada foto del álbum', () => {
+  const context = vm.createContext({ window: {} });
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
+  const fotos = context.window.SITE_CONTENT.fotos;
+  assert.equal(fotos.length, 5);
+  for (const photo of fotos) assert.ok(fs.statSync(path.join(root, photo.src)).size > 0);
+
+  const { ids, window, frames, rendered } = setup({ fotos }, true);
+  ids['enter-button'].emit('click');
+  window.Universe.enterPhotoGalaxy();
+  let time = 100;
+  for (let i = 0; i < 90; i++) {
+    const [id, frame] = frames.entries().next().value;
+    frames.delete(id);
+    frame(time += 40);
   }
+  const cards = rendered.scene.getObjectByName('FloatingPhotos').children;
+  assert.equal(cards.length, fotos.length);
+  assert.ok(cards.every((card, i) => card.userData.photoIndex === i));
+  window.Universe.destroy();
 });
 test('Audio reproduce la voz, cambia a la canción y restaura la música principal', async () => {
   const content = {
@@ -265,14 +289,61 @@ test('Todas las secciones vacías abren, cierran y restauran el foco', () => {
 });
 test('El texto personal se muestra literalmente y no se interpreta como HTML', () => {
   const content = empty(); content.palabras = [{ titulo: 'Carta', texto: '<img src=x onerror=alert(1)>\nSegundo párrafo' }];
-  const { ids, buttons } = setup(content); buttons[1].emit('click');
+  const { ids, buttons } = setup(content); buttons.find(button => button.dataset.section === 'palabras').emit('click');
   assert.equal(ids['dialog-body'].children[0].children[1].textContent, content.palabras[0].texto);
+});
+test('Nuestras canciones cambia de pista y restaura la música principal al cerrar', async () => {
+  const context = vm.createContext({ window: {} });
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
+  const content = context.window.SITE_CONTENT;
+  const { ids, buttons, document } = setup(content);
+  const card = buttons.find(button => button.dataset.section === 'canciones');
+  await ids['enter-button'].emit('click');
+  await card.emit('click');
+  assert.equal(ids['dialog-title'].textContent, 'Te amo como en nuestras canciones');
+  const [booth] = ids['dialog-body'].children;
+  const [, player] = booth.children;
+  const [list, audio] = player.children;
+  assert.equal(list.children.length, 3);
+  const [second] = list.children[1].children;
+  await second.emit('click');
+  assert.equal(audio.src, content.musicaMotivos.src);
+  assert.equal(booth.attrs['data-playing'], 'true');
+  assert.equal(ids.music.paused, true);
+  await second.emit('click');
+  assert.equal(booth.attrs['data-playing'], 'false');
+  await ids['dialog-close'].emit('click');
+  assert.equal(audio.src, '');
+  assert.equal(ids.music.paused, false);
+  assert.equal(document.activeElement, card);
+});
+test('El botón 111 muestra el tatuaje sin pausar el audio', async () => {
+  const context = vm.createContext({ window: {} });
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
+  const content = context.window.SITE_CONTENT;
+  const photo = content.audioDedicatoria.foto;
+  assert.ok(fs.statSync(path.join(root, photo.src)).size > 0);
+  const { ids, buttons, document } = setup(content);
+  await buttons.find(button => button.dataset.section === 'videos').emit('click');
+  const [panel] = ids['dialog-body'].children;
+  const [, , dock, keepsake] = panel.children;
+  const [, , audio, , voiceToggle] = dock.children;
+  if (audio.paused) await voiceToggle.emit('click');
+  assert.equal(audio.paused, false);
+  await keepsake.emit('click');
+  assert.equal(ids['sky-viewer'].open, true);
+  assert.equal(ids['sky-viewer-image'].src, photo.src);
+  assert.equal(audio.paused, false);
+  await ids['sky-viewer-close'].emit('click');
+  assert.equal(ids['content-dialog'].open, true);
+  assert.equal(document.activeElement, keepsake);
+  assert.equal(audio.paused, false);
 });
 test('Tu familia abre las fotos con audio y restaura la música de la galaxia al salir', async () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
   const content = context.window.SITE_CONTENT;
-  assert.equal(content.familia.fotos.length, 9);
+  assert.equal(content.familia.fotos.length, 10);
   for (const source of [content.familia.audio, ...content.familia.fotos.map(photo => photo.src)]) {
     assert.ok(fs.statSync(path.join(root, source)).size > 0);
   }
@@ -293,17 +364,18 @@ test('Tu familia abre las fotos con audio y restaura la música de la galaxia al
   assert.equal(featured.children[0].src, content.familia.fotos[0].src);
 
   await previous.emit('click');
-  assert.equal(count.textContent, '9 de 9');
+  assert.equal(count.textContent, '10 de 10');
+  assert.equal(featured.children[0].src, 'assets/familia/foto-10.jpg');
   assert.equal(featured.attrs['data-turn'], 'previous');
   assert.equal(featured.children[1].attrs['aria-hidden'], 'true');
   await next.emit('click');
-  assert.equal(count.textContent, '1 de 9');
+  assert.equal(count.textContent, '1 de 10');
   assert.equal(featured.attrs['data-turn'], 'next');
   await strip.children[3].emit('click');
   assert.equal(strip.children[3].attrs['aria-current'], 'true');
   assert.equal(strip.children[0].attrs['aria-current'], undefined);
   await album.emit('keydown', { key: 'ArrowRight' });
-  assert.equal(count.textContent, '5 de 9');
+  assert.equal(count.textContent, '5 de 10');
   await stage.emit('pointerdown', { pointerType: 'touch', clientX: 140, clientY: 80 });
   await stage.emit('pointerup', { pointerType: 'touch', clientX: 60, clientY: 82 });
   assert.equal(featured.children[0].src, content.familia.fotos[5].src);
@@ -422,7 +494,7 @@ test('Disculpas espera diez segundos de canción antes de permitir abrir el sobr
 });
 test('La galería navega con botones, teclado y deslizamiento horizontal', () => {
   const content = empty(); content.fotos = [{ src: 'assets/images/uno.webp' }, { src: 'assets/images/dos.webp' }];
-  const { ids, buttons } = setup(content); buttons[2].emit('click');
+  const { ids, buttons } = setup(content); buttons.find(button => button.dataset.section === 'fotos').emit('click');
   assert.equal(ids['gallery-count'].textContent, '1 / 2');
   ids['gallery-next'].emit('click'); assert.equal(ids['gallery-count'].textContent, '2 / 2');
   ids['content-dialog'].emit('keydown', { key: 'ArrowRight' }); assert.equal(ids['gallery-count'].textContent, '1 / 2');
@@ -434,7 +506,7 @@ test('La galería navega con botones, teclado y deslizamiento horizontal', () =>
 });
 test('Rechaza rutas ejecutables y descarta errores de imágenes anteriores', () => {
   const content = empty(); content.fotos = [{ src: 'javascript:alert(1)' }, { src: 'a.webp' }, { src: 'b.webp' }];
-  const { ids, buttons } = setup(content); buttons[2].emit('click');
+  const { ids, buttons } = setup(content); buttons.find(button => button.dataset.section === 'fotos').emit('click');
   assert.equal(ids['gallery-count'].textContent, '1 / 2');
   const previous = ids['dialog-body'].children[0].children[0];
   ids['gallery-next'].emit('click'); previous.emit('error');
@@ -444,7 +516,7 @@ test('Navegar y cerrar libera videos; la música se pausa durante el video', asy
   const content = empty(); content.videos = [{ src: 'a.mp4' }, { src: 'b.mp4' }]; content.musica = { src: 'song.mp3' };
   const { ids, buttons } = setup(content);
   ids['music-toggle'].emit('click'); await Promise.resolve(); assert.equal(ids.music.paused, false);
-  buttons[3].emit('click'); const first = ids['dialog-body'].children[0].children[0];
+  buttons.find(button => button.dataset.section === 'videos').emit('click'); const first = ids['dialog-body'].children[0].children[0];
   await first.play(); assert.equal(ids.music.paused, true);
   ids['gallery-next'].emit('click'); assert.equal(first.paused, true); assert.equal(first.src, ''); assert.equal(first.loads, 1);
   const second = ids['dialog-body'].children[0].children[0];
@@ -482,7 +554,7 @@ test('La galaxia cambia de figura automáticamente y se suspende después del ac
   for (let i = 0; i < 190; i++) step();
   assert.equal(window.Universe.targetShape, 1); assert.equal(window.Universe.shape, 1);
   assert.equal(frames.size, 1, 'No hay bucles de animación duplicados después del cambio');
-  buttons[0].emit('click');
+  buttons.find(button => button.dataset.section === 'historia').emit('click');
   assert.notEqual(ids['content-dialog'].open, true, 'El contenido espera a que termine el zoom');
   for (let i = 0; i < 30 && frames.size; i++) step();
   assert.equal(ids['content-dialog'].open, true); assert.equal(frames.size, 0);
@@ -544,7 +616,8 @@ test('El enfoque viaja por fuera del centro, orienta la tarjeta y restaura la vi
   ids['enter-button'].emit('click'); step();
   const saved = rendered.camera.position.clone();
   const cards = rendered.scene.getObjectByName('UniverseCards');
-  assert.equal(cards.children.length, 8);
+  assert.equal(cards.children.length, 9);
+  assert.ok(cards.children.some(card => card.userData.section === 'canciones'));
   assert.ok(!cards.children.some(card => card.userData.section === 'disco'));
   assert.ok(cards.children.every(card => Math.abs(Math.hypot(card.position.x, card.position.z) - 14) < .001));
   const selected = cards.children[4]; let completed = false;
@@ -632,7 +705,7 @@ test('El portal lleva al jardín y la canción se pausa allí y retoma al regres
   ids['enter-button'].emit('click'); await Promise.resolve(); step();
   assert.equal(ids.music.paused, false);
   ids.music.currentTime = 42.5;
-  buttons[2].emit('click'); advance(30);
+  buttons.find(button => button.dataset.section === 'fotos').emit('click'); advance(30);
   assert.equal(ids['content-dialog'].open, true);
   const gate = ids['dialog-body'].children[0]; assert.equal(gate.className, 'photo-gate');
   const enter = gate.children.find(node => node.tagName === 'BUTTON'); assert.equal(enter.textContent, 'Entrar en la galaxia');
