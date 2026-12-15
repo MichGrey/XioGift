@@ -61,7 +61,7 @@ const empty = () => ({ historia: [], palabras: [], fotos: [], videos: [], musica
 test('Los archivos locales de la música y la dedicatoria están disponibles', () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
-  for (const key of ['historia', 'palabras', 'poemas', 'planes', 'fotos', 'videos']) assert.equal(context.window.SITE_CONTENT[key].length, 0);
+  for (const key of ['historia', 'palabras', 'planes', 'fotos', 'videos']) assert.equal(context.window.SITE_CONTENT[key].length, 0);
   assert.match(context.window.SITE_CONTENT.detalles[0].texto, /Genuinamente lo siento, mi Xio linda\.$/);
   assert.equal(context.window.SITE_CONTENT.musica.src, 'assets/audio/i-love-you.mp3');
   assert.ok(fs.statSync(path.join(root, context.window.SITE_CONTENT.musica.src)).size > 0);
@@ -267,6 +267,93 @@ test('El texto personal se muestra literalmente y no se interpreta como HTML', (
   const content = empty(); content.palabras = [{ titulo: 'Carta', texto: '<img src=x onerror=alert(1)>\nSegundo párrafo' }];
   const { ids, buttons } = setup(content); buttons[1].emit('click');
   assert.equal(ids['dialog-body'].children[0].children[1].textContent, content.palabras[0].texto);
+});
+test('Tu familia abre las fotos con audio y restaura la música de la galaxia al salir', async () => {
+  const context = vm.createContext({ window: {} });
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
+  const content = context.window.SITE_CONTENT;
+  assert.equal(content.familia.fotos.length, 9);
+  for (const source of [content.familia.audio, ...content.familia.fotos.map(photo => photo.src)]) {
+    assert.ok(fs.statSync(path.join(root, source)).size > 0);
+  }
+  const { ids, buttons, document } = setup(content);
+  const card = buttons.find(button => button.dataset.section === 'historia');
+  await ids['enter-button'].emit('click');
+  ids.music.currentTime = 13;
+  await card.emit('click');
+
+  const [album] = ids['dialog-body'].children;
+  const [stage, dock] = album.children;
+  const [, , featured] = stage.children;
+  const [previous, strip, next, toolbar] = dock.children;
+  const [count, toggle, , audio] = toolbar.children;
+  assert.equal(ids['content-dialog'].attrs['data-family'], '');
+  assert.equal(ids.music.paused, true);
+  assert.equal(audio.paused, false);
+  assert.equal(featured.children[0].src, content.familia.fotos[0].src);
+
+  await previous.emit('click');
+  assert.equal(count.textContent, '9 de 9');
+  assert.equal(featured.attrs['data-turn'], 'previous');
+  assert.equal(featured.children[1].attrs['aria-hidden'], 'true');
+  await next.emit('click');
+  assert.equal(count.textContent, '1 de 9');
+  assert.equal(featured.attrs['data-turn'], 'next');
+  await strip.children[3].emit('click');
+  assert.equal(strip.children[3].attrs['aria-current'], 'true');
+  assert.equal(strip.children[0].attrs['aria-current'], undefined);
+  await album.emit('keydown', { key: 'ArrowRight' });
+  assert.equal(count.textContent, '5 de 9');
+  await stage.emit('pointerdown', { pointerType: 'touch', clientX: 140, clientY: 80 });
+  await stage.emit('pointerup', { pointerType: 'touch', clientX: 60, clientY: 82 });
+  assert.equal(featured.children[0].src, content.familia.fotos[5].src);
+  assert.equal(audio.paused, false);
+  await toggle.emit('click');
+  assert.equal(audio.paused, true);
+  await toggle.emit('click');
+  assert.equal(audio.paused, false);
+
+  await ids['dialog-close'].emit('click');
+  assert.equal(audio.src, '');
+  assert.equal(audio.paused, true);
+  assert.equal(ids.music.paused, false);
+  assert.equal(ids.music.currentTime, 13);
+  assert.equal(document.activeElement, card);
+});
+test('Feliz Navidad muestra el sobre, revela la carta y restaura el foco', async () => {
+  const context = vm.createContext({ window: {} });
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/content.js'), 'utf8'), context);
+  const content = context.window.SITE_CONTENT;
+  const { ids, buttons, document } = setup(content);
+  const card = buttons.find(button => button.dataset.section === 'poemas');
+
+  await card.emit('click');
+  assert.equal(ids['content-dialog'].open, true);
+  assert.equal(ids['dialog-title'].textContent, 'Feliz Navidad');
+  assert.equal(ids['content-dialog'].attrs['data-christmas'], '');
+  const [stage] = ids['dialog-body'].children;
+  const [preview, letters] = stage.children;
+  const [open] = preview.children;
+  assert.equal(letters.hidden, true);
+  assert.equal(open.attrs['aria-expanded'], 'false');
+
+  await open.emit('click');
+  assert.equal(letters.hidden, false);
+  assert.equal(preview.inert, true);
+  assert.equal(open.attrs['aria-expanded'], 'true');
+  assert.equal(document.activeElement, letters);
+  const [letter] = letters.children;
+  const [, title, ...paragraphs] = letter.children;
+  assert.equal(title.textContent, 'Para Xiomara');
+  assert.equal(paragraphs.map(node => node.textContent).join('\n\n'), content.poemas[0].texto);
+
+  await ids['dialog-close'].emit('click');
+  assert.equal(ids['content-dialog'].open, false);
+  assert.equal(ids['content-dialog'].attrs['data-christmas'], undefined);
+  assert.equal(document.activeElement, card);
+
+  await card.emit('click');
+  assert.equal(ids['dialog-body'].children[0].children[1].hidden, true);
 });
 test('Disculpas espera diez segundos de canción antes de permitir abrir el sobre', async () => {
   const content = empty();

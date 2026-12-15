@@ -1,0 +1,298 @@
+#content-dialog[data-family] {
+  --family-paper: #fff8e8;
+  --family-ink: #183f47;
+  --family-red: #aa2f26;
+  --family-gold: #edb743;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  color: var(--family-ink);
+  background: #92d5f2;
+  color-scheme: light;
+}
+
+#content-dialog[data-family]::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(180deg, #fff2cc19 35%, #fff2cc00 65%, #ffedc658 100%),
+    url('../assets/decor/family-amusement-park.jpg') center / cover no-repeat;
+  pointer-events: none;
+}
+
+#content-dialog[data-family] .dialog-shell {
+  padding: max(20px, env(safe-area-inset-top)) clamp(16px, 5vw, 76px) max(20px, env(safe-area-inset-bottom));
+}
+
+#content-dialog[data-family] .dialog-header {
+  position: relative;
+  z-index: 2;
+  display: block;
+  padding: 0 46px;
+  border: 0;
+  text-align: center;
+}
+
+#content-dialog[data-family] .eyebrow { display: none; }
+
+#content-dialog[data-family] #dialog-title {
+  display: inline-block;
+  padding: .12em .55em .19em;
+  border: 2px solid #c1653b;
+  border-radius: .18em .42em;
+  color: var(--family-red);
+  background: linear-gradient(#fffdf0, #ffe9b7);
+  box-shadow: inset 0 0 0 3px #fff9e6, inset 0 0 0 4px #d99f57, 0 5px 0 #743d21, 0 9px 18px #07334f50;
+  font: 700 clamp(31px, 5.3vw, 68px)/.96 var(--serif);
+  letter-spacing: -.055em;
+  text-shadow: 0 2px #fffdf3;
+}
+
+#content-dialog[data-family] .close-button {
+  position: fixed;
+  z-index: 3;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  border-color: #af6944;
+  color: var(--family-red);
+  background: var(--family-paper);
+  box-shadow: 0 2px 0 #8b5037;
+}
+
+#content-dialog[data-family] .close-button:hover { border-color: #a45234; background: #ffe3ae; }
+#content-dialog[data-family] button:focus-visible { outline: 2px solid var(--family-ink); outline-offset: 3px; }
+#content-dialog[data-family] .dialog-body { padding-top: 23px; min-height: 0; }
+
+.family-stage {
+  --family-photo-height: clamp(246px, 51svh, 700px);
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: min(100%, 1030px);
+  height: var(--family-photo-height);
+  margin: 0 auto;
+  touch-action: pan-y;
+}
+
+.family-featured {
+  --family-turn: 1;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: min(100%, 590px);
+  height: var(--family-photo-height);
+  margin: 0;
+}
+
+.family-featured[data-turn='previous'] { --family-turn: -1; }
+
+.family-featured img,
+.family-side {
+  display: block;
+  max-width: 100%;
+  border: clamp(4px, .7vw, 9px) solid var(--family-paper);
+  border-radius: 4px;
+  background: var(--family-paper);
+  box-shadow: 0 12px 28px #57371455, 0 3px 8px #173e5966;
+}
+
+.family-featured img {
+  grid-area: 1 / 1;
+  max-height: var(--family-photo-height);
+  object-fit: contain;
+}
+
+.family-print-current { z-index: 1; animation: family-cabin-arrive .6s cubic-bezier(.2, .62, .28, 1) both; }
+.family-print-leaving { pointer-events: none; animation: family-cabin-leave .43s ease-in both; }
+
+.family-side {
+  position: absolute;
+  top: 17%;
+  width: 27%;
+  height: 71%;
+  border-width: 5px;
+  object-fit: cover;
+  object-position: center 35%;
+  opacity: .82;
+  filter: saturate(.83);
+  pointer-events: none;
+}
+
+.family-side-left { left: 14%; border-color: #f5c75c; transform: rotate(-11deg); }
+.family-side-right { right: 14%; border-color: #98e0da; transform: rotate(11deg); }
+
+.family-dock {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px 12px;
+  width: min(100%, 800px);
+  margin: clamp(18px, 4svh, 34px) auto 0;
+}
+
+.family-strip {
+  grid-column: 2;
+  position: relative;
+  display: flex;
+  gap: 8px;
+  justify-content: safe center;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b95632 #fff0cc;
+  padding: 8px 9px;
+  border: 1px solid #b86f45;
+  border-radius: 8px;
+  background: var(--family-paper);
+  box-shadow: 0 3px 0 #9f593b, 0 5px 14px #34413542;
+}
+
+.family-thumb {
+  flex: 0 0 clamp(46px, 6vw, 64px);
+  height: clamp(47px, 7svh, 66px);
+  padding: 2px;
+  overflow: hidden;
+  border: 1px solid #cfac72;
+  border-radius: 3px;
+  background: #fff2cc;
+  opacity: .83;
+}
+
+.family-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 34%; }
+.family-thumb:hover,
+.family-thumb:focus-visible,
+.family-thumb[aria-current='true'] { opacity: 1; border-color: var(--family-red); }
+.family-thumb[aria-current='true'] { background: #e1643f; }
+.family-thumb:focus-visible { outline-offset: 2px; }
+
+.family-arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #a53b2e;
+  border-radius: 50%;
+  color: #fffdf1;
+  background: #c74737;
+  box-shadow: 0 3px 0 #773024, 0 5px 12px #6d451d46;
+}
+
+.family-arrow:hover { border-color: #88261c; background: #a83126; }
+.family-arrow::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-block-start: 1.5px solid currentColor;
+  border-inline-end: 1.5px solid currentColor;
+}
+.family-prev { grid-column: 1; }
+.family-prev::before { transform: translateX(2px) rotate(-135deg); }
+.family-next { grid-column: 3; }
+.family-next::before { transform: translateX(-2px) rotate(45deg); }
+
+.family-toolbar {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.family-count {
+  padding: 7px 11px;
+  border: 1px dashed #9b6344;
+  border-radius: 4px;
+  color: var(--family-red);
+  background: var(--family-paper);
+  font: 700 16px var(--serif);
+}
+
+.family-audio {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 13px;
+  border: 1px solid #1b5f62;
+  border-radius: 30px;
+  color: #fffefa;
+  background: #176a68;
+  box-shadow: 0 3px 0 #174b4d;
+  font-size: 13px;
+}
+
+.family-audio:hover { border-color: #164b4d; background: #125453; }
+.family-audio::before {
+  content: '';
+  width: 0;
+  height: 0;
+  border-block: 5px solid transparent;
+  border-inline-start: 8px solid var(--family-gold);
+}
+.family-audio[data-playing='true']::before {
+  width: 3px;
+  height: 10px;
+  border: 0;
+  border-inline: 2px solid var(--family-gold);
+}
+
+.family-audio-status {
+  flex-basis: 100%;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: var(--family-paper);
+  font-size: 13px;
+}
+.family-audio-status:empty,
+.family-toolbar audio { display: none; }
+
+#content-dialog[data-family] .reading-entry {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 620px);
+  margin: 30px auto 0;
+  padding: 20px;
+  border-radius: 8px;
+  background: var(--family-paper);
+}
+#content-dialog[data-family] .reading-entry h3 { color: var(--family-red); }
+#content-dialog[data-family] .reading-entry p { color: var(--family-ink); }
+
+@keyframes family-cabin-arrive {
+  from { opacity: 0; transform: translate(calc(var(--family-turn) * 82px), 52px) rotate(calc(var(--family-turn) * 14deg)) scale(.82); }
+  55% { opacity: 1; transform: translate(calc(var(--family-turn) * 14px), -13px) rotate(calc(var(--family-turn) * -4deg)) scale(1.012); }
+  to { transform: none; }
+}
+
+@keyframes family-cabin-leave {
+  to { opacity: 0; transform: translate(calc(var(--family-turn) * -84px), 50px) rotate(calc(var(--family-turn) * -15deg)) scale(.84); }
+}
+
+@media (max-width: 580px) {
+  #content-dialog[data-family]::before { background-position: center, 70% center; }
+  .family-stage { --family-photo-height: clamp(234px, 52svh, 490px); }
+  .family-side { display: none; }
+  .family-dock { gap: 8px; }
+  .family-strip { gap: 6px; }
+  .family-toolbar { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .family-print-current { animation: none; }
+  .family-print-leaving { display: none; animation: none; }
+}

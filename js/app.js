@@ -58,6 +58,8 @@
     loadToken++;
     dialog.removeAttribute('data-dedication');
     dialog.removeAttribute('data-serenade');
+    dialog.removeAttribute('data-christmas');
+    dialog.removeAttribute('data-family');
     if (activeMedia && ['AUDIO', 'VIDEO'].includes(activeMedia.tagName)) {
       activeMedia.pause(); activeMedia.removeAttribute('src'); activeMedia.load();
     }
@@ -575,11 +577,196 @@
     }
     body.append(collection);
   }
+  function renderChristmas() {
+    dialog.setAttribute('data-christmas', '');
+    const stage = textElement('div', '', 'christmas-stage');
+    const preview = textElement('div', '', 'christmas-preview');
+    const open = textElement('button', '', 'christmas-open');
+    open.type = 'button';
+    open.setAttribute('aria-controls', 'christmas-letters');
+    open.setAttribute('aria-expanded', 'false');
+
+    const envelope = textElement('span', '', 'christmas-envelope');
+    envelope.setAttribute('aria-hidden', 'true');
+    const flap = textElement('span', '', 'christmas-flap');
+    flap.append(textElement('span', '✦', 'christmas-seal'));
+    envelope.append(textElement('span', '', 'christmas-pocket'), flap);
+    open.append(envelope, textElement('span', 'Abrir la carta', 'christmas-open-label'));
+    preview.append(open);
+
+    const letters = textElement('div', '', 'christmas-letters');
+    letters.id = 'christmas-letters';
+    letters.setAttribute('role', 'region');
+    letters.setAttribute('aria-label', 'Carta de Navidad');
+    letters.hidden = true;
+    letters.tabIndex = -1;
+    for (const item of items) {
+      const letter = textElement('article', '', 'christmas-letter');
+      const ornament = textElement('span', '✦', 'christmas-ornament');
+      ornament.setAttribute('aria-hidden', 'true');
+      letter.append(ornament);
+      if (item.titulo) letter.append(textElement('h3', item.titulo));
+      for (const paragraph of item.texto.trim().split(/\n\s*\n/)) {
+        letter.append(textElement('p', paragraph));
+      }
+      letters.append(letter);
+    }
+
+    open.addEventListener('click', () => {
+      open.setAttribute('aria-expanded', 'true');
+      stage.setAttribute('data-opened', '');
+      letters.hidden = false;
+      letters.focus({ preventScroll: true });
+      preview.inert = true;
+      dialog.scrollTop = 0;
+    });
+    stage.append(preview, letters);
+    body.append(stage);
+  }
+  const familyPhotos = (Array.isArray(content.familia?.fotos) ? content.familia.fotos : [])
+    .filter(photo => safeSource(photo?.src));
+  const familyAudioSource = safeSource(content.familia?.audio);
+
+  function renderFamily() {
+    dialog.setAttribute('data-family', '');
+    const view = textElement('div', '', 'family-view');
+    const stage = textElement('div', '', 'family-stage');
+    const featured = textElement('figure', '', 'family-featured');
+    const leftPrint = textElement('img', '', 'family-side family-side-left');
+    const rightPrint = textElement('img', '', 'family-side family-side-right');
+    leftPrint.alt = rightPrint.alt = '';
+    leftPrint.hidden = rightPrint.hidden = familyPhotos.length < 3;
+    stage.append(leftPrint, rightPrint, featured);
+
+    const makeButton = (label, className) => {
+      const button = textElement('button', '', className);
+      button.type = 'button';
+      button.setAttribute('aria-label', label);
+      return button;
+    };
+    const dock = textElement('div', '', 'family-dock');
+    const strip = textElement('div', '', 'family-strip');
+    strip.setAttribute('role', 'group');
+    strip.setAttribute('aria-label', 'Fotos de familia');
+    const previous = makeButton('Foto anterior', 'family-arrow family-prev');
+    const next = makeButton('Siguiente foto', 'family-arrow family-next');
+    previous.hidden = next.hidden = familyPhotos.length < 2;
+    const toolbar = textElement('div', '', 'family-toolbar');
+    const count = textElement('span', '', 'family-count');
+    count.setAttribute('aria-live', 'polite');
+    toolbar.append(count);
+
+    let selected = 0;
+    let currentPrint = null;
+    const thumbs = familyPhotos.map((photo, photoIndex) => {
+      const thumb = makeButton(`Ver foto ${photoIndex + 1}`, 'family-thumb');
+      const image = textElement('img', '');
+      image.alt = '';
+      image.src = photo.src;
+      image.decoding = 'async';
+      thumb.append(image);
+      thumb.addEventListener('click', () => selectPhoto(photoIndex));
+      return thumb;
+    });
+    strip.append(...thumbs);
+
+    const wrap = photoIndex => (photoIndex + familyPhotos.length) % familyPhotos.length;
+    function selectPhoto(photoIndex) {
+      const nextIndex = wrap(photoIndex);
+      if (currentPrint && nextIndex === selected) return;
+      featured.setAttribute('data-turn', photoIndex < selected ? 'previous' : 'next');
+      selected = nextIndex;
+      const photo = familyPhotos[selected];
+      const previousPrint = currentPrint;
+      const image = textElement('img', '', 'family-print-current');
+      image.alt = photo.descripcion || `Foto familiar ${selected + 1}`;
+      image.src = photo.src;
+      image.draggable = false;
+      currentPrint = image;
+      if (previousPrint && !reducedMotion.matches) {
+        previousPrint.className = 'family-print-leaving';
+        previousPrint.alt = '';
+        previousPrint.setAttribute('aria-hidden', 'true');
+        previousPrint.addEventListener('animationend', () => previousPrint.remove(), { once: true });
+        featured.replaceChildren(image, previousPrint);
+      } else {
+        featured.replaceChildren(image);
+      }
+      if (!leftPrint.hidden) {
+        leftPrint.src = familyPhotos[wrap(selected - 1)].src;
+        rightPrint.src = familyPhotos[wrap(selected + 1)].src;
+      }
+      count.textContent = `${selected + 1} de ${familyPhotos.length}`;
+      thumbs.forEach((thumb, thumbIndex) => {
+        if (thumbIndex === selected) thumb.setAttribute('aria-current', 'true');
+        else thumb.removeAttribute('aria-current');
+      });
+      const activeThumb = thumbs[selected];
+      if (strip.scrollWidth > strip.clientWidth) {
+        strip.scrollLeft = activeThumb.offsetLeft - (strip.clientWidth - activeThumb.offsetWidth) / 2;
+      }
+    }
+
+    previous.addEventListener('click', () => selectPhoto(selected - 1));
+    next.addEventListener('click', () => selectPhoto(selected + 1));
+    view.addEventListener('keydown', event => {
+      if (familyPhotos.length < 2 || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      selectPhoto(selected + (event.key === 'ArrowRight' ? 1 : -1));
+    });
+
+    let swipeStart = null;
+    stage.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'touch') swipeStart = { x: event.clientX, y: event.clientY };
+    });
+    stage.addEventListener('pointercancel', () => { swipeStart = null; });
+    stage.addEventListener('pointerup', event => {
+      if (!swipeStart) return;
+      const x = event.clientX - swipeStart.x, y = event.clientY - swipeStart.y;
+      swipeStart = null;
+      if (familyPhotos.length > 1 && Math.abs(x) > 45 && Math.abs(x) > Math.abs(y)) {
+        selectPhoto(selected + (x < 0 ? 1 : -1));
+      }
+    });
+
+    dock.append(previous, strip, next, toolbar);
+    view.append(stage, dock);
+    body.append(view);
+    selectPhoto(0);
+
+    if (!familyAudioSource) return;
+    const audio = createAudio(familyAudioSource, 'Audio de familia');
+    audio.controls = false;
+    const toggle = textElement('button', 'Reproducir audio', 'family-audio');
+    toggle.type = 'button';
+    const status = textElement('span', '', 'family-audio-status');
+    status.setAttribute('role', 'status');
+    toolbar.append(toggle, status, audio);
+    const updateAudio = () => {
+      toggle.textContent = audio.paused ? 'Reproducir audio' : 'Pausar audio';
+      toggle.setAttribute('data-playing', String(!audio.paused));
+    };
+    const playAudio = (requested = false) => {
+      status.textContent = '';
+      audio.play().catch(error => {
+        if (requested && activeMedia === audio && error.name !== 'AbortError') {
+          status.textContent = 'No se pudo reproducir el audio.';
+        }
+      });
+    };
+    for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, updateAudio);
+    toggle.addEventListener('click', () => { if (audio.paused) playAudio(true); else audio.pause(); });
+    playAudio();
+  }
   function render() {
     disposeMedia();
     controls.hidden = true;
     if (currentSection === 'videos' && dedicationTracks.length) {
       renderDedication(); return;
+    }
+    if (currentSection === 'historia' && familyPhotos.length) {
+      renderFamily();
+      if (!items.length) return;
     }
     if (currentSection === 'fotos' && !photoPreview && scene?.enterPhotoGalaxy) {
       const gate = textElement('div', '', 'photo-gate');
@@ -597,6 +784,7 @@
       return;
     }
     if (currentSection === 'motivos') { renderSerenade(); return; }
+    if (currentSection === 'poemas') { renderChristmas(); return; }
     if (!['fotos', 'videos'].includes(currentSection)) {
       for (const item of items) {
         const article = textElement('article', '', 'reading-entry');
@@ -657,6 +845,7 @@
     // Inicia el portal en el mismo gesto que autoriza reproducir la canción.
     if (name === 'gustos' && content.gustos?.length) { openSky(trigger); return; }
     if (name === 'videos' && dedicationTracks.length) { openSection(name, trigger); return; }
+    if (name === 'historia' && familyPhotos.length) { openSection(name, trigger); return; }
     const message = name === 'detalles' && Array.isArray(content.detalles)
       ? content.detalles.find(item => typeof item?.texto === 'string' && item.texto.trim())
       : null;
@@ -755,7 +944,10 @@
     if (controls.hidden || event.target.tagName === 'VIDEO') return;
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); changeItem(event.key === 'ArrowRight' ? 1 : -1); }
   });
-  body.addEventListener('pointerdown', event => { touch = event.target.tagName === 'IMG' ? { x: event.clientX, y: event.clientY } : null; });
+  body.addEventListener('pointerdown', event => {
+    touch = event.target.tagName === 'IMG' && !(currentSection === 'historia' && familyPhotos.length)
+      ? { x: event.clientX, y: event.clientY } : null;
+  });
   body.addEventListener('pointerup', event => {
     if (!touch) return;
     const dx = event.clientX - touch.x, dy = event.clientY - touch.y; touch = null;

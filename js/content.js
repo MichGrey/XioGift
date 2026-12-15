@@ -1,4 +1,4 @@
-/* Edita este archivo cuando llegue el contenido. No contiene datos personales.
+/* Edita este archivo para actualizar el contenido.
  * Rutas relativas a index.html; las listas vacías muestran un estado de espera.
  * Consulta README.md para ver ejemplos de cada tipo de contenido.
  */
@@ -9,8 +9,20 @@ window.SITE_CONTENT = {
   heading: null,
   description: null,
   historia: [],
+  familia: {
+    audio: 'assets/familia/audio.ogg',
+    fotos: ['01', '02', '03', '04', '05', '06', '07', '08', '09'].map(numero => ({
+      src: `assets/familia/foto-${numero}.jpg`
+    }))
+  },
   palabras: [],
-  poemas: [],
+  poemas: [{ titulo: 'Para Xiomara', texto: `Quería desearte una muy feliz Navidad. Sos una chica increíble que se merece todo lo bueno que pueda existir. Deseo que disfrute este bonito día y que le llenen de regalos.
+
+Espero que le guste este detalle que le hice por Navidad. Quería decirle que usted es mi regalo de Navidad, así que estoy feliz de haberla conocido, Xio. Pásala lindo y disfruta mucho. No te sobrepases tomando, que me debés cuidar vos a mí JAJAJA.
+
+Espero que pase una muy feliz Navidad y que haya sido un año lleno de felicidad, por más que haya habido altibajos. Disfrute este gran día con su familia, que le quiere tanto y da tanto por ella. Usted se merece todo, así que siéntase feliz.
+
+Te deseo una muy feliz Navidad, Xiomara.` }],
   musicaMotivos: {
     titulo: 'Pensando en Ti',
     artista: 'La Santa Grifa',
