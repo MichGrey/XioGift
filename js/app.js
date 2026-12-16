@@ -1124,8 +1124,8 @@
     const toast = textElement('div', '', 'coca-toast');
     toast.hidden = true;
     const portrait = textElement('img', '', 'coca-bojack');
-    portrait.src = 'assets/gustos/bojack-horseman.jpg';
-    portrait.alt = 'Retrato ilustrado de BoJack Horseman.';
+    portrait.src = 'assets/decor/brindis-bojack.png';
+    portrait.alt = 'Silueta de BoJack Horseman tomando de una botella bajo un cielo estrellado.';
     const shot = textElement('span', '', 'coca-shot');
     shot.setAttribute('aria-hidden', 'true');
     toast.append(portrait, shot);

@@ -360,6 +360,7 @@ test('Una Coca pa’l camino alterna entre la lata y el brindis con BoJack', asy
   const [, can, toast] = art.children;
   assert.equal(message.textContent, 'Tómese una coquita y comparta un shot con BoJack Horseman.');
   assert.ok(fs.statSync(path.join(root, can.src)).size > 0);
+  assert.equal(toast.children[0].src, 'assets/decor/brindis-bojack.png');
   assert.ok(fs.statSync(path.join(root, toast.children[0].src)).size > 0);
   assert.equal(toast.hidden, true);
   await action.emit('click');
